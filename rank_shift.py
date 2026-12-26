@@ -49,6 +49,10 @@ def detectors(keys, lengths=LENGTHS, halves=HALVES):
 
 
 def effects(k, p, s, levels, dim):
+    return score_active(k, p, s, levels >= .03**2, dim)
+
+
+def score_active(k, p, s, active, dim):
     after, _ = dimensions(k)
     sq = np.clip((k[:, 1:]*k[:, :-1]).sum(-1)**2, 0., 1.)
     g = path_gate(sq, after)
@@ -56,7 +60,6 @@ def effects(k, p, s, levels, dim):
     base = (1+p*g*g-2*s*g).mean()
     change = (up-g)*(p*(up+g)-2*s)
     fixed = change.mean(1)
-    active = levels >= .03**2
     delta = active*fixed
     limit = .8*fixed if dim == 15 else .0001
     old = active*change[:, :BEFORE].mean(1)
