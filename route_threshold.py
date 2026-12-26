@@ -42,7 +42,7 @@ def optimum(cuts, changes):
     return min(lo+(hi-lo)/2, np.nextafter(hi, lo))
 
 
-def events(records):
+def events(records, *, with_direction=False):
     n = 0
     rows = []
     for size, record in records:
@@ -53,13 +53,15 @@ def events(records):
             seed = np.broadcast_to(dest[:, 0]+n, target.shape)
             delta = ((b < 0).astype(float)-(a < 0))*target
             avg = (a+b < 0) != (a < 0)
-            rows.append((seed[split], boundary(a, b)[split], delta[split], avg[split]))
+            rows.append((seed[split], boundary(a, b)[split], delta[split], avg[split],
+                         (b < 0)[split]))
         n += size
     if not rows:
         raise ValueError('no active training data')
-    seed, cuts, changes, avg = map(np.concatenate, zip(*rows))
+    seed, cuts, changes, avg, increase = map(np.concatenate, zip(*rows))
     order = np.argsort(cuts, kind='stable')
-    return n, seed[order], cuts[order], changes[order], avg[order]
+    result = n, seed[order], cuts[order], changes[order], avg[order]
+    return (*result, increase[order]) if with_direction else result
 
 
 def train(out, records):
