@@ -34,7 +34,7 @@ FIELDS = ('vs_distance', 'vs_joint', 'vs_all', 'vs_random', 'retention_margin',
           'mean_square', 'square_vs_random')
 
 
-def changes(x, levels):
+def changes(x, levels, *, all_records=False):
     code = x[..., 0].astype(int)
     a, b = x[..., 1], x[..., 2]
     decision = flags(*np.moveaxis(alignments(code), -1, 0))
@@ -46,6 +46,8 @@ def changes(x, levels):
     local = m+sum(contributions(m, turn))
     effect = (distance-local)*((distance+local)*a-2*b)
     baseline = -joint.astype(float)*effect.sum(-1)
+    if all_records:
+        return baseline, effect, distance-local
     return baseline, removed[..., None]*effect, removed[..., None]*(distance-local)
 
 
