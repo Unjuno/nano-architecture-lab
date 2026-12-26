@@ -13,7 +13,7 @@ OFFSETS = (1, 2, 4, 8, 16, 24)
 SHIFTS = ((.5, .95), (.95, .5), (.5, .5), (.95, .95))
 
 
-def streams(dim, seed, batch=64, *, aligned=False, switch=BEFORE, shifts=SHIFTS):
+def streams(dim, seed, batch=64, *, aligned=False, switch=BEFORE, shifts=SHIFTS, schedule=None):
     rng = np.random.default_rng([seed, dim])
     basis, _ = np.linalg.qr(rng.normal(size=(batch, 16, dim+1)))
     if aligned:
@@ -21,10 +21,14 @@ def streams(dim, seed, batch=64, *, aligned=False, switch=BEFORE, shifts=SHIFTS)
         basis = np.broadcast_to(np.eye(16, dim+1), basis.shape)
     noise = rng.normal(size=(batch, BEFORE + max(OFFSETS), dim))
     noise /= np.linalg.norm(noise, axis=-1, keepdims=True)
+    if schedule is not None:
+        if schedule.shape != (batch, noise.shape[1]-1) or not np.all(np.abs(schedule) < 1):
+            raise ValueError('expected one correlation in (-1,1) per adjacent pair')
+        shifts = ((None, None),)
     for old, new in shifts:
         z = noise.copy()
         for i in range(1, z.shape[1]):
-            rho = old if i < switch else new
+            rho = (old if i < switch else new) if schedule is None else schedule[:, i-1:i]
             prev = z[:, i-1]
             v = noise[:, i] - (noise[:, i]*prev).sum(1, keepdims=True)*prev
             v /= np.linalg.norm(v, axis=1, keepdims=True)
