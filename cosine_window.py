@@ -29,12 +29,17 @@ def simulate(keys, values, weights, local, gain, corr):
 
 def evaluate(keys, values, weights, local, gain, corr, widths, pairs):
     """Each pair indexes the history for the state moment C, then the cross moment h."""
+    return evaluate_histories(keys, values, weights, local, gain, histories(corr, widths), pairs)
+
+
+def evaluate_histories(keys, values, weights, local, gain, inputs, pairs):
+    """Replay once and vary only the cosine sequences used for projection."""
     gate, power, signal = replay(keys, values)
     n = gate.shape[1]
     anchor = np.zeros((len(keys), 1, 16))
     anchor[:, 0, 0] = 1.
     anchored = np.concatenate([anchor, keys], axis=1)
-    w, cross, cov = state_moments(anchored, histories(corr, widths))
+    w, cross, cov = state_moments(anchored, inputs)
     state = w.swapaxes(-1, -2) @ values
     reads = keys[:, :n] @ state
     read_power = (reads**2).sum(-1)+.03**2
