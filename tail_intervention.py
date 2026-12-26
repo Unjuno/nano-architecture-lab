@@ -34,7 +34,7 @@ FIELDS = ('vs_distance', 'vs_joint', 'vs_all', 'vs_random', 'retention_margin',
           'mean_square', 'square_vs_random')
 
 
-def scores(x, levels):
+def changes(x, levels):
     code = x[..., 0].astype(int)
     a, b = x[..., 1], x[..., 2]
     decision = flags(*np.moveaxis(alignments(code), -1, 0))
@@ -46,8 +46,13 @@ def scores(x, levels):
     local = m+sum(contributions(m, turn))
     effect = (distance-local)*((distance+local)*a-2*b)
     baseline = -joint.astype(float)*effect.sum(-1)
+    return baseline, removed[..., None]*effect, removed[..., None]*(distance-local)
+
+
+def scores(x, levels):
+    baseline, delta, _ = changes(x, levels)
     # Change only the selected output multipliers. Neighbors outside them remain visible.
-    rules = interventions(removed[..., None]*effect)
+    rules = interventions(delta)
     full = rules['all'][0]
     random, random_second = rules['random']
     result = {}
