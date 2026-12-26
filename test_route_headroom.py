@@ -22,6 +22,9 @@ class RouteTest(unittest.TestCase):
         args = keys, values, w, local, (gain-.5)/4
         levels, beta = (.28, .23, .35), 1.39
         scores, target = simulate(*args, corr, codebook=(levels, beta))
+        pred, linear, q = simulate(*args, corr, codebook=(levels, beta), with_loss=True)
+        np.testing.assert_array_equal(pred, scores)
+        np.testing.assert_allclose(target, .75*(linear+2.25*q), atol=1e-14)
         ref, truth, _ = layouts.simulate(*args, corr, codebook=levels)
         np.testing.assert_array_equal(target, truth)
         np.testing.assert_allclose(scores[:2], ref[-2:], atol=1e-15)

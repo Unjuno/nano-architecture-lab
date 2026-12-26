@@ -5,6 +5,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
+from centered_read import loss_terms
 from amplitude_layout import MODES, dataset, read_levels, variants
 from linear_read import (AGES, COUNT, PATTERNS, RHOS, SEEDS, calibrate, check_levels,
                          coefficient, collect, conditional_scores, contrasts, gap, predictions,
@@ -15,7 +16,7 @@ TEST = range(83000, 84024)
 ROUTES = ('recent', 'neighbor', 'matched')
 
 
-def simulate(keys, values, weights, local, gain, corr, *, codebook):
+def simulate(keys, values, weights, local, gain, corr, *, codebook, with_loss=False):
     levels, beta = codebook
     inputs = variants(corr, levels)[[MODES.index(k) for k in ('early', 'recent', 'full')]]
     gate, power, signal = replay(keys, values)
@@ -40,6 +41,9 @@ def simulate(keys, values, weights, local, gain, corr, *, codebook):
                                    expected_power[i:i+1], expected_dot[i:i+1], cov[i:i+1])
         return predictions(beta, base, forward, *means)[1]
     scores = np.stack([projected(0), projected(1), adjacent(2), adjacent(0)])
+    if with_loss:
+        linear, q, _, _ = loss_terms(gate, weights, local, gain, power, signal)
+        return scores, linear, q
     return scores, gap(gate, weights, local, gain, power, signal)[0]
 
 
