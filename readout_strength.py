@@ -50,7 +50,7 @@ def simulate(keys, values, weights, local, gain):
     return score, recent, longer, linear, q, full
 
 
-def sample(seeds, scales, levels, training):
+def sample(seeds, scales, levels, training, evaluator=simulate):
     inputs = []
     for i, seed in enumerate(seeds):
         idx, corr, w, local, gain = candidates(seed, scales, levels, training)
@@ -69,7 +69,7 @@ def sample(seeds, scales, levels, training):
             inputs.append((dest, paths, *(x[indices[2]] for x in (*draws, w, local, gain))))
     if inputs:
         dest, paths, first, second, w, local, gain = map(np.concatenate, zip(*inputs))
-        return dest, simulate(paths, np.stack([first, second]), w, local, gain)
+        return dest, evaluator(paths, np.stack([first, second]), w, local, gain)
     return None
 
 
