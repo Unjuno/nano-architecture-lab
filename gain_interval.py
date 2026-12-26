@@ -9,7 +9,7 @@ from adaptive_gain import GAIN, dimensions
 from age_gate import prefixes
 from compressed_power import LENGTHS
 from dual_rank import DIMS, masks
-from key_switch import path_gate, streams
+from key_switch import BEFORE, path_gate, streams
 from rank_gain import perturb
 from rank_shift import rotate
 from rank_window import rolling
@@ -41,8 +41,8 @@ def combine(parts):
     return np.mean(coeff, axis=0), changes, np.mean(fixed)
 
 
-def observations(dim, seed, noise, batch):
-    for a, b, keys in streams(dim, seed, batch, aligned=True):
+def observations(dim, seed, noise, batch, *, lag=0):
+    for a, b, keys in streams(dim, seed, batch, aligned=True, switch=BEFORE+lag):
         if a == b:
             continue
         data = perturb(rotate(keys, dim, 15-dim), seed, noise)

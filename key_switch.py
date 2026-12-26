@@ -13,7 +13,7 @@ OFFSETS = (1, 2, 4, 8, 16, 24)
 SHIFTS = ((.5, .95), (.95, .5), (.5, .5), (.95, .95))
 
 
-def streams(dim, seed, batch=64, *, aligned=False):
+def streams(dim, seed, batch=64, *, aligned=False, switch=BEFORE):
     rng = np.random.default_rng([seed, dim])
     basis, _ = np.linalg.qr(rng.normal(size=(batch, 16, dim+1)))
     if aligned:
@@ -24,7 +24,7 @@ def streams(dim, seed, batch=64, *, aligned=False):
     for old, new in SHIFTS:
         z = noise.copy()
         for i in range(1, z.shape[1]):
-            rho = old if i < BEFORE else new
+            rho = old if i < switch else new
             prev = z[:, i-1]
             v = noise[:, i] - (noise[:, i]*prev).sum(1, keepdims=True)*prev
             v /= np.linalg.norm(v, axis=1, keepdims=True)
