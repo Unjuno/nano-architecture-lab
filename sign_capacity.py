@@ -51,7 +51,7 @@ def data(seed, batch, length, rho=.93):
     return np.concatenate([keys, tail], axis=1), np.concatenate([values, np.concatenate(ends)], axis=1)
 
 
-def checkpoints(keys, values, lengths):
+def readout_terms(keys, values, lengths):
     """Replay gate history, computing readout losses only at requested endpoints."""
     batch = len(keys)
     count = len(CONDITIONS)
@@ -80,12 +80,19 @@ def checkpoints(keys, values, lengths):
             continue
         k = keys[:, 1:n+1]
         g = path_gate(adj**2, dimensions(k)[0])
-        up = np.minimum(1., g*np.where(active[0], gain, 1.19)[:, None])
+        multiplier = np.where(active[0], gain, 1.19)[:, None]
         reads = np.tile(k, (count, 1, 1)) @ state
         p = ((reads**2).sum(2)+.03**2).reshape(count, batch, n)
         s = (reads*values[:, 1:n+1]).sum(2).reshape(count, batch, n)
+        neutral = active[0] | (active[2] & (power < CUT))
+        yield n, neutral, active[0] | active[2], g, multiplier, p, s
+
+
+def checkpoints(keys, values, lengths):
+    for n, neutral, positive, g, multiplier, p, s in readout_terms(keys, values, lengths):
+        up = np.minimum(1., g*multiplier)
         delta = (up-g)*((up+g)*p-2*s)
-        yield n, active[0] | (active[2] & (power < CUT)), active[0] | active[2], delta
+        yield n, neutral, positive, delta
 
 
 def measure(pred, dots, neutral, positive, delta):
