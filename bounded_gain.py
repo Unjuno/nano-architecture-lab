@@ -16,13 +16,18 @@ METRICS = ('active', 'strong', 'vs_two', 'vs_uniform', 'vs_none', 'vs_swap',
            'benefit', 'cost', 'right_slope', 'quadratic')
 
 
-def bounded_loss(scale, weights, local, gain, a, b):
+def bounded_change(scale, local, gain):
     raw = local+scale*gain
     clipped = np.clip(raw, 0., 2.)
-    lower = (raw < 0) & (weights > 0)
-    upper = (raw > 2) & (weights > 0)
     # Preserve small increments exactly where the bounds are inactive.
     change = np.where(raw == clipped, scale*gain, clipped-local)
+    return raw, clipped, change
+
+
+def bounded_loss(scale, weights, local, gain, a, b):
+    raw, clipped, change = bounded_change(scale, local, gain)
+    lower = (raw < 0) & (weights > 0)
+    upper = (raw > 2) & (weights > 0)
     loss = (weights*change*((2*local+change)*a-2*b)).sum(-1)
     interior = ((raw > 0) | ((raw == 0) & (gain > 0))) & (
         (raw < 2) | ((raw == 2) & (gain < 0)))
