@@ -28,7 +28,7 @@ def replay(keys, values):
         readout_terms(anchored, np.concatenate(values), (LENGTH,)))
     dots = (values[:, :, 1:-1]*values[:, :, 2:]).sum(-1)
     mode = decide(dots.mean(-1))
-    np.testing.assert_array_equal(mode[0], mode[1])
+    np.testing.assert_array_equal(mode, np.broadcast_to(mode[0], mode.shape))
     pooled = np.where(mode[0] > 0, positive, (mode[0] == 0) & neutral)
     n = LENGTH-1-KEEP
     native = g[:, :n]*np.where(pooled[:, None], mult, 1.)
@@ -50,16 +50,20 @@ def simulate(keys, values, weights, local, gain):
     return score, recent, longer, linear, q, full
 
 
-def sample(seeds, scales, levels, training, evaluator=simulate):
+def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82)):
+    if len(streams) < 2:
+        raise ValueError("expected at least two draws")
     inputs = []
     for i, seed in enumerate(seeds):
         idx, corr, w, local, gain = candidates(seed, scales, levels, training)
         if not len(idx):
             continue
         draws = []
-        for stream in (46, 82):
+        for stream in streams:
             raw = np.random.default_rng([seed, stream]).normal(size=(BATCH, LENGTH+1, 16))
-            draws.append(chain(raw[idx], corr))
+            draws.append(raw[idx])
+        values = chain(np.concatenate(draws), np.tile(corr, (len(draws), 1)))
+        draws = np.split(values, len(draws))
         for j, (before, after) in enumerate((RHOS, RHOS[::-1])):
             keys = trajectories(seed, before, after, BATCH, AGES, durations=(LENGTH, PULSE))
             paths = keys[:, :, idx].reshape(-1, LENGTH, 16)
@@ -68,8 +72,8 @@ def sample(seeds, scales, levels, training, evaluator=simulate):
                                     indices[0], indices[1]])
             inputs.append((dest, paths, *(x[indices[2]] for x in (*draws, w, local, gain))))
     if inputs:
-        dest, paths, first, second, w, local, gain = map(np.concatenate, zip(*inputs))
-        return dest, evaluator(paths, np.stack([first, second]), w, local, gain)
+        dest, paths, *draws, w, local, gain = map(np.concatenate, zip(*inputs))
+        return dest, evaluator(paths, np.stack(draws), w, local, gain)
     return None
 
 
