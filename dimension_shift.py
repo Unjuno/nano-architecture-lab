@@ -64,7 +64,7 @@ def trace(old, new, rho, noise, seed, batch, window):
     yield from trace_keys(keys, old, new, window)
 
 
-def trace_keys(keys, old, new, window, *, extra_gains=None):
+def trace_keys(keys, old, new, window, *, extra_gains=None, with_power=False):
     batch = len(keys)
     traces = rolling(keys[:, 1:], lengths=LENGTHS, windows=(0, 20))
     high = None
@@ -88,7 +88,11 @@ def trace_keys(keys, old, new, window, *, extra_gains=None):
             else:
                 scaled = np.minimum(1., g[None]*np.asarray(extra_gains)[:, None, None])
                 delta = (scaled-g)*(p[:, 1:]*(scaled+g)-2*s[:, 1:])
-                yield active, change.mean(1), delta.mean(2)
+                row = (active, change.mean(1), delta.mean(2))
+                if with_power:
+                    # Clean squared norms, excluding anchor. No target correlations.
+                    row += (p[:, 1:] - .03**2, g)
+                yield row
         prior = active
 
 
