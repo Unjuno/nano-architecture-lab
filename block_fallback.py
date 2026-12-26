@@ -45,13 +45,16 @@ def sample(seed, strength, rho, flips, batch):
     return terms(seed, rho, means, batch)
 
 
-def terms(seed, rho, means, batch):
+def terms(seed, rho, means, batch, *, with_recent=False):
     dots, native, p, s = block_terms(seed, rho, means, batch)
     if (2*native > 1).any():
         raise ValueError('gate clipping would invalidate quadratic')
     a, b = sums(native**2*p)/LENGTH, sums(native*s)/LENGTH
     expected = np.stack([*means, np.zeros_like(means[0])])[..., 1:LENGTH-KEEP]
-    return statistics(dots), a, b, decide(expected)
+    result = statistics(dots), a, b, decide(expected)
+    if with_recent:
+        return (*result, decide(dots[..., -KEEP:]))
+    return result
 
 
 def score(modes, scales, a, b, expected):
