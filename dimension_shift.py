@@ -61,6 +61,11 @@ def summarize(wrong, switches, active, risk):
 
 def trace(old, new, rho, noise, seed, batch, window):
     keys = perturb(shift_keys(old, new, seed, rho, batch), seed, noise)
+    yield from trace_keys(keys, old, new, window)
+
+
+def trace_keys(keys, old, new, window, *, extra_gains=None):
+    batch = len(keys)
     traces = rolling(keys[:, 1:], lengths=LENGTHS, windows=(0, 20))
     high = None
     bypass = np.zeros((len(METHODS), batch), bool)
@@ -78,7 +83,12 @@ def trace(old, new, rho, noise, seed, batch, window):
             g = path_gate(overlap**2, after)
             up = np.minimum(1., g*gain[:, None])
             change = (up-g)*(p[:, 1:]*(up+g)-2*s[:, 1:])
-            yield high, active, prior, change
+            if extra_gains is None:
+                yield high, active, prior, change
+            else:
+                scaled = np.minimum(1., g[None]*np.asarray(extra_gains)[:, None, None])
+                delta = (scaled-g)*(p[:, 1:]*(scaled+g)-2*s[:, 1:])
+                yield active, change.mean(1), delta.mean(2)
         prior = active
 
 
