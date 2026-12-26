@@ -7,7 +7,7 @@ import numpy as np
 from amplitude_layout import (AGES, COUNT, MODES, PATTERNS, RHOS, SEEDS, calibrate, check_levels,
                               collect, contrasts, dataset, read_levels, read_scales, read_tables,
                               variants, write_report)
-from centered_read import loss_terms
+from centered_read import LENGTH, loss_terms, sums
 from linear_read import project, replay, state_moments
 from fit_neighbor import losses
 
@@ -20,7 +20,7 @@ def check_bounds(local, gain):
             raise ValueError('multiplier outside unclipped range')
 
 
-def simulate(keys, values, weights, local, gain, corr, *, codebook):
+def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=False):
     check_bounds(local, gain)
     inputs = variants(corr, codebook)[[MODES.index('early')]]
     gate, power, signal = replay(keys, values)
@@ -35,6 +35,10 @@ def simulate(keys, values, weights, local, gain, corr, *, codebook):
     estimate = project(state, cross[0, :, 1:n+1], cov[0])
     dot = (reads*estimate).sum(-1)
     pred, curvature, _, _ = loss_terms(gate, weights, local, gain, read_power, dot)
+    if with_blocks:
+        a = sums(gate[None]**2*power)/LENGTH
+        b = sums(gate[None]*signal)/LENGTH
+        return pred, curvature, weights, local, gain, a, b
     linear, q, _, _ = loss_terms(gate, weights, local, gain, power, signal)
     return pred, curvature, linear, q
 
