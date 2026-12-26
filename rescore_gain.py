@@ -73,7 +73,7 @@ def report(out, records, scale):
     write_report(out, contrasts(data), METRICS)
 
 
-def run(seeds, reporter):
+def run(seeds, reporter, *, batch_size=None):
     with open(sys.argv[1]) as stream:
         levels = read_tables(stream)['shared', 'before']
     with open(sys.argv[2]) as stream:
@@ -84,8 +84,11 @@ def run(seeds, reporter):
     check_levels(levels)
     training = {r: calibrate(collect(r, SEEDS, scales), levels) for r in RHOS}
     with Pool(4) as pool:
-        records = dataset(pool, scales, levels, training, codebook, seeds,
-                          partial(simulate, with_blocks=True))
+        records = []
+        size = len(seeds) if batch_size is None else batch_size
+        for start in range(0, len(seeds), size):
+            records.extend(dataset(pool, scales, levels, training, codebook,
+                                   seeds[start:start+size], partial(simulate, with_blocks=True)))
         reporter(sys.stdout, records, scale)
 
 
