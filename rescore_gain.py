@@ -24,7 +24,7 @@ def read_gain(stream):
     return gain
 
 
-def compare(pred, curvature, *terms, scale):
+def decisions(pred, curvature, *terms, scale):
     if len(pred) != 2 or np.any(curvature < 0):
         raise ValueError('expected paired draws with nonnegative curvature')
     full, _, lower, upper = bounded_loss(scale, *terms)
@@ -36,6 +36,11 @@ def compare(pred, curvature, *terms, scale):
     retained = predicted < 0
     if np.any(retained & ~fixed):
         raise ValueError('new decision must be a subset of the fixed decision')
+    return fixed, retained, predicted, full
+
+
+def compare(pred, curvature, *terms, scale):
+    fixed, retained, predicted, full = decisions(pred, curvature, *terms, scale=scale)
     removed = fixed & ~retained
     swapped = np.where(fixed & fixed[::-1], retained[::-1], retained)
     chosen = retained*full
@@ -68,7 +73,7 @@ def report(out, records, scale):
     write_report(out, contrasts(data), METRICS)
 
 
-if __name__ == '__main__':
+def run(seeds, reporter):
     with open(sys.argv[1]) as stream:
         levels = read_tables(stream)['shared', 'before']
     with open(sys.argv[2]) as stream:
@@ -79,6 +84,10 @@ if __name__ == '__main__':
     check_levels(levels)
     training = {r: calibrate(collect(r, SEEDS, scales), levels) for r in RHOS}
     with Pool(4) as pool:
-        records = dataset(pool, scales, levels, training, codebook, TEST,
+        records = dataset(pool, scales, levels, training, codebook, seeds,
                           partial(simulate, with_blocks=True))
-        report(sys.stdout, records, scale)
+        reporter(sys.stdout, records, scale)
+
+
+if __name__ == '__main__':
+    run(TEST, report)
