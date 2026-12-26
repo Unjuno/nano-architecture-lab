@@ -24,10 +24,10 @@ def groups(size, count, layout):
     raise ValueError(layout)
 
 
-def estimates(samples, indices, prior):
+def estimates(samples, indices, prior, upper=15):
     sizes = np.array([len(idx) for idx in indices])
     sums = np.stack([samples[:, idx].sum(1) for idx in indices], axis=1)
-    return np.clip(1 + (prior+sizes) / (prior/14+sums), 2, 15)
+    return np.clip(1 + (prior+sizes) / (prior/14+sums), 2, upper)
 
 
 def readouts(sq, dims):
