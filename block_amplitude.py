@@ -81,20 +81,24 @@ def variants(corr, codebook):
 
 def simulate(keys, values, weights, local, gain, corr, *, codebook):
     inputs = variants(corr, codebook)
+    return evaluate(keys, values, weights, local, gain, corr, inputs)
+
+
+def evaluate(keys, values, weights, local, gain, corr, inputs):
     pred, target = evaluate_histories(keys, values, weights, local, gain, inputs,
-                                      [(i, i) for i in range(len(MODES))])
+                                      [(i, i) for i in range(len(inputs))])
     reconstruction = ((inputs[2:, :, OLD]-corr[:, OLD])**2).mean(-1)
     return pred, target, reconstruction
 
 
-def draw(seeds, scales, levels, training, codebook):
-    return sample(seeds, scales, levels, training, partial(simulate, codebook=codebook),
+def draw(seeds, scales, levels, training, codebook, evaluator=simulate):
+    return sample(seeds, scales, levels, training, partial(evaluator, codebook=codebook),
                   with_corr=True)
 
 
-def dataset(pool, scales, levels, training, codebook, seeds=TEST):
+def dataset(pool, scales, levels, training, codebook, seeds=TEST, evaluator=simulate):
     chunks = [seeds[i:i+6] for i in range(0, len(seeds), 6)]
-    records = pool.starmap(draw, [(s, scales, levels, training, codebook) for s in chunks])
+    records = pool.starmap(draw, [(s, scales, levels, training, codebook, evaluator) for s in chunks])
     return [(len(s), r) for s, r in zip(chunks, records, strict=True)]
 
 
