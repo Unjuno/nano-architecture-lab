@@ -25,7 +25,7 @@ def columns(keys):
     return w
 
 
-def expected(keys, corr):
+def expected(keys, corr, *, with_cov=False):
     """Expected squared read norm and target dot for all keys, including anchor."""
     if corr.shape[1:] != (len(keys), keys.shape[1]-1):
         raise ValueError('need one cosine per transition, including the first')
@@ -42,6 +42,8 @@ def expected(keys, corr):
     cov = wg.swapaxes(-1, -2) @ w
     power = np.einsum('gbti,bti->gbt', keys @ cov, keys)
     signal = np.einsum('gbti,bti->gbt', wg, keys)
+    if with_cov:
+        return power, signal, cov
     return power, signal
 
 

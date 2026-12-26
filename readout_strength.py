@@ -50,7 +50,8 @@ def simulate(keys, values, weights, local, gain):
     return score, recent, longer, linear, q, full
 
 
-def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82)):
+def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82),
+           *, with_corr=False):
     if len(streams) < 2:
         raise ValueError("expected at least two draws")
     inputs = []
@@ -71,9 +72,12 @@ def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82)
             dest = np.column_stack([np.full(len(paths), i), np.full(len(paths), j),
                                     indices[0], indices[1]])
             inputs.append((dest, paths, *(x[indices[2]] for x in (*draws, w, local, gain))))
+            if with_corr:
+                inputs[-1] += (corr[indices[2]],)
     if inputs:
-        dest, paths, *draws, w, local, gain = map(np.concatenate, zip(*inputs))
-        return dest, evaluator(paths, np.stack(draws), w, local, gain)
+        dest, paths, *args = map(np.concatenate, zip(*inputs))
+        n = len(streams)
+        return dest, evaluator(paths, np.stack(args[:n]), *args[n:])
     return None
 
 
