@@ -18,6 +18,15 @@ def periodic(scales):
         return np.array([pool.starmap(sample, [(s, r, scales) for s in STRESS]) for r in ENDS])
 
 
+def mask_variance(u, v, n, p):
+    # Interior blocks have two distinct incident edges, sampled without replacement.
+    # At endpoints both contributions use the same edge.
+    var = u*u+v*v-2*u*v/np.maximum(n-1, 1)
+    var[..., [0, -1]] = (u[..., [0, -1]]+v[..., [0, -1]])**2
+    var *= p*(1-p)
+    return var
+
+
 def updates(codes, levels):
     """Return mean gain changes and their variances over randomized edge masks."""
     codes = codes.astype(int)
@@ -32,11 +41,7 @@ def updates(codes, levels):
     n = (distance > 0).sum(-1, keepdims=True)
     k = (distance == 1).sum(-1, keepdims=True)
     p = k/np.maximum(n, 1)
-    # Interior blocks have two distinct incident edges, sampled without replacement.
-    # At endpoints both contributions use the same edge.
-    var = u*u+v*v-2*u*v/np.maximum(n-1, 1)
-    var[..., [0, -1]] = (u[..., [0, -1]]+v[..., [0, -1]])**2
-    var *= p*(1-p)
+    var = mask_variance(u, v, n, p)
     return {'shared': (0., 0.), 'quarter': (u+v, 0.), 'gate': (gated(1), 0.),
             'loose': (gated(2), 0.), 'scaled': (p*(u+v), 0.),
             'random': (p*(u+v), var)}
