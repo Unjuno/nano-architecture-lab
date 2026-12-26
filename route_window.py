@@ -15,7 +15,7 @@ AGES = np.r_[0, 24, 48, 72, np.arange(96, 289, 6), 336, 432, 528, 624, 720]
 FIELDS = ('opposite', 'vs_28', 'changed', 'full', 'share')
 
 
-def trajectories(seed, before, after, batch=8, ages=AGES):
+def trajectories(seed, before, after, batch=8, ages=AGES, *, durations=(LENGTH, WIDTH)):
     """Paired steps and pulses starting at the same transition with common innovations."""
     if np.any((ages < 0) | (ages > LENGTH-PREFIX)):
         raise ValueError('change outside extended chain')
@@ -24,14 +24,13 @@ def trajectories(seed, before, after, batch=8, ages=AGES):
     draws = rng.normal(size=(LENGTH-PREFIX, batch, 10)).transpose(1, 0, 2)
     raw = np.concatenate([prefix[:, -1:, 1:11], draws], axis=1)
     offset = np.arange(PREFIX, LENGTH)[None, :]-(LENGTH-ages[:, None])
-    step = offset >= 0
-    pulse = step & (offset < WIDTH)
-    rho = np.where(np.concatenate([step, pulse]), after, before)
+    masks = [(offset >= 0) & (offset < duration) for duration in durations]
+    rho = np.where(np.concatenate(masks), after, before)
     tail = chain(np.tile(raw, (len(rho), 1, 1)), np.repeat(rho, batch, axis=0))
     keys = np.zeros((len(rho)*batch, LENGTH, 16))
     keys[:, :PREFIX] = np.tile(prefix, (len(rho), 1, 1))
     keys[:, PREFIX:, 1:11] = tail[:, 1:]
-    return keys.reshape(2, len(ages), batch, LENGTH, 16)
+    return keys.reshape(len(durations), len(ages), batch, LENGTH, 16)
 
 
 def decisions(energy, width):
