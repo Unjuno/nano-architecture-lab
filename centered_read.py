@@ -50,8 +50,8 @@ def simulate(keys, values, weights, local, gain, corr):
     return base, forward, *means, *gap(gate, weights, local, gain, power, signal)
 
 
-def dataset(pool, scales, levels, training):
-    chunks = [TEST[i:i+6] for i in range(0, len(TEST), 6)]
+def dataset(pool, scales, levels, training, seeds=TEST):
+    chunks = [seeds[i:i+6] for i in range(0, len(seeds), 6)]
     records = pool.starmap(draw, [(s, scales, levels, training) for s in chunks])
     return [(len(s), r) for s, r in zip(chunks, records, strict=True)]
 
@@ -65,9 +65,14 @@ FIELDS = ('active', 'strong', 'changed_mean', 'changed_raw', 'changed_power',
           'mse_vs_mean', 'mse_vs_raw', 'mse_vs_power', 'regret')
 
 
-def compare(beta, base, forward, avg_base, avg_forward, mean, target, weak, full):
+def predictions(beta, base, forward, avg_base, avg_forward, mean):
     raw = score(base, forward, beta)
     centered = mean + (raw-score(avg_base, avg_forward, beta))
+    return raw, centered
+
+
+def compare(beta, base, forward, avg_base, avg_forward, mean, target, weak, full):
+    raw, centered = predictions(beta, base, forward, avg_base, avg_forward, mean)
     power = mean + (base-avg_base)
     flag = centered < 0
     def vs(other):
