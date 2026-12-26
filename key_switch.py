@@ -13,9 +13,12 @@ OFFSETS = (1, 2, 4, 8, 16, 24)
 SHIFTS = ((.5, .95), (.95, .5), (.5, .5), (.95, .95))
 
 
-def streams(dim, seed, batch=64):
+def streams(dim, seed, batch=64, *, aligned=False):
     rng = np.random.default_rng([seed, dim])
     basis, _ = np.linalg.qr(rng.normal(size=(batch, 16, dim+1)))
+    if aligned:
+        # Keep the same random draws for the latent chain in either frame.
+        basis = np.broadcast_to(np.eye(16, dim+1), basis.shape)
     noise = rng.normal(size=(batch, BEFORE + max(OFFSETS), dim))
     noise /= np.linalg.norm(noise, axis=-1, keepdims=True)
     for old, new in SHIFTS:
