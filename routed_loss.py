@@ -69,7 +69,7 @@ def contrasts(flags, half, full):
                      value-full, value-half, value, abs(a), abs(b)], axis=-1)
 
 
-def active_losses(seeds, scales, levels, training):
+def active_losses(seeds, scales, levels, training, route_fn=None):
     """Return paired active records, ordered by seed, direction, pattern, age, record."""
     inputs = []
     for i, seed in enumerate(seeds):
@@ -86,6 +86,8 @@ def active_losses(seeds, scales, levels, training):
     if inputs:
         dest, paths, corr, w, local, gain = map(np.concatenate, zip(*inputs))
         a, b, flags = moments(paths, corr)
+        if route_fn is not None:
+            flags = route_fn(paths, flags)
         _, _, half, full = fractions(w, local, gain, a, b)
         return dest, flags, half, full
     return None
