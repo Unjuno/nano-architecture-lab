@@ -73,7 +73,7 @@ def losses(dots, scales, native, power, signal):
     return np.concatenate([change, shuffled[None]])/(dots.shape[-1]+1)
 
 
-def block_terms(seed, rho, schedules, batch=8, *, innovation_seed=None):
+def block_terms(seed, rho, schedules, batch=8, *, innovation_seed=None, with_paths=False):
     keys, _ = data(seed, batch, LENGTH, rho)
     rng = np.random.default_rng([seed, 46])
     raw = rng.normal(size=keys.shape)
@@ -90,7 +90,10 @@ def block_terms(seed, rho, schedules, batch=8, *, innovation_seed=None):
     cut = LENGTH-1-KEEP
     gate = g[:, :cut]
     native = np.where(pooled, np.minimum(1., gate*mult), gate)
-    return dots, native, p[..., :cut], s[..., :cut]
+    result = dots, native, p[..., :cut], s[..., :cut]
+    if with_paths:
+        return (*result, keys, jitter+np.asarray(schedules))
+    return result
 
 
 def simulate(seed, rho, schedules, scales, batch=8, *, observer=None):
