@@ -39,12 +39,16 @@ def contrasts(data):
 
 def report(out, records, beta):
     data = contrasts(np.concatenate([summarize(n, r, beta) for n, r in records]))
+    write_report(out, data, METRICS)
+
+
+def write_report(out, data, metrics):
     values = data.reshape(len(data), -1)
     bounds = intervals(values)
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['pattern', 'metric', 'mean', 'se', 'lower', 'upper', 'loo_min',
                      'loo_max', 'negative_seeds', 'positive_seeds'])
-    labels = [(p, m) for p in (*PATTERNS, 'pulse_minus_step') for m in METRICS]
+    labels = [(p, m) for p in (*PATTERNS, 'pulse_minus_step') for m in metrics]
     for label, v, (lo, hi, a, b, neg, pos) in zip(labels, values.T, bounds, strict=True):
         writer.writerow([*label, v.mean(), v.std(ddof=1)/np.sqrt(len(v)), lo, hi, a, b,
                          int(neg), int(pos)])
