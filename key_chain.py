@@ -35,7 +35,7 @@ def overlap(dim, rho, lag):
     return 1/dim + (1-1/dim) * ((dim*rho**2-1)/(dim-1))**lag
 
 
-def tangent(keys):
+def tangent_samples(keys):
     """Compare the two neighbors after projecting off their common middle key."""
     middle = keys[:, 1:-1]
     def residual(x):
@@ -45,7 +45,12 @@ def tangent(keys):
             raise ValueError('collinear neighbors have no tangent direction')
         return y / norm
     dots = (residual(keys[:, :-2])*residual(keys[:, 2:])).sum(-1)
-    return np.clip(1 + (4 + dots.shape[1]) / (4/14 + (dots**2).sum(1)), 2, 15)
+    return dots**2
+
+
+def tangent(keys):
+    samples = tangent_samples(keys)
+    return np.clip(1 + (4 + samples.shape[1]) / (4/14 + samples.sum(1)), 2, 15)
 
 
 def retention(age, dim, squared):
