@@ -22,7 +22,7 @@ def pack(values, bits):
         raise ValueError('invalid cosine')
     levels = 1 << bits
     codes = np.minimum(np.floor((values+1)*(levels/2)), levels-1).astype(np.uint8)
-    groups = codes.reshape(*codes.shape[:-1], -1, 8//bits)
+    groups = codes.reshape(*codes.shape[:-1], WINDOW*bits//8, 8//bits)
     shifts = np.arange(0, 8, bits, dtype=np.uint8)
     return np.bitwise_or.reduce(groups << shifts, axis=-1)
 
