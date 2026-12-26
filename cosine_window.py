@@ -23,19 +23,25 @@ def histories(corr, widths=WIDTHS):
 
 
 def simulate(keys, values, weights, local, gain, corr):
+    return evaluate(keys, values, weights, local, gain, corr, WIDTHS,
+                    [(i, i) for i in range(len(WIDTHS))])
+
+
+def evaluate(keys, values, weights, local, gain, corr, widths, pairs):
+    """Each pair indexes the history for the state moment C, then the cross moment h."""
     gate, power, signal = replay(keys, values)
     n = gate.shape[1]
     anchor = np.zeros((len(keys), 1, 16))
     anchor[:, 0, 0] = 1.
     anchored = np.concatenate([anchor, keys], axis=1)
-    w, cross, cov = state_moments(anchored, histories(corr))
+    w, cross, cov = state_moments(anchored, histories(corr, widths))
     state = w.swapaxes(-1, -2) @ values
     reads = keys[:, :n] @ state
     read_power = (reads**2).sum(-1)+.03**2
     np.testing.assert_allclose(read_power, power, atol=1e-12, rtol=1e-12)
     predictions = []
-    for h, c in zip(cross, cov, strict=True):
-        estimate = project(state, h[:, 1:n+1], c)
+    for i, j in pairs:
+        estimate = project(state, cross[j, :, 1:n+1], cov[i])
         dot = (reads*estimate).sum(-1)
         predictions.append(gap(gate, weights, local, gain, read_power, dot)[0])
     target = gap(gate, weights, local, gain, power, signal)[0]
