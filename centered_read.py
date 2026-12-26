@@ -24,6 +24,10 @@ def gap(gate, weights, local, gain, power, signal):
 
 def conditional(anchored, corr, gate, weights, local, gain):
     power, signal, cov = expected(anchored, corr[None], with_cov=True)
+    return conditional_scores(anchored, gate, weights, local, gain, power, signal, cov)
+
+
+def conditional_scores(anchored, gate, weights, local, gain, power, signal, cov):
     n = gate.shape[1]
     keys = anchored[:, 1:]
     x, y = keys[:, :n], keys[:, 1:n+1]

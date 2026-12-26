@@ -25,8 +25,8 @@ def columns(keys):
     return w
 
 
-def expected(keys, corr, *, with_cov=False):
-    """Expected squared read norm and target dot for all keys, including anchor."""
+def state_moments(keys, corr):
+    """Return write columns, state-target cross moments and state second moments."""
     if corr.shape[1:] != (len(keys), keys.shape[1]-1):
         raise ValueError('need one cosine per transition, including the first')
     w = columns(keys)
@@ -40,6 +40,12 @@ def expected(keys, corr, *, with_cov=False):
         right = corr[:, :, i, None]*(right+w[:, i+1])
         wg[:, :, i] += right
     cov = wg.swapaxes(-1, -2) @ w
+    return w, wg, cov
+
+
+def expected(keys, corr, *, with_cov=False):
+    """Expected squared read norm and target dot for all keys, including anchor."""
+    _, wg, cov = state_moments(keys, corr)
     power = np.einsum('gbti,bti->gbt', keys @ cov, keys)
     signal = np.einsum('gbti,bti->gbt', wg, keys)
     if with_cov:
