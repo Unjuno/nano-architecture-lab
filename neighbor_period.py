@@ -20,12 +20,18 @@ def schedules(batch):
             for period in PERIODS for sign in (1, -1)]
 
 
-def trial(seed, rho, scales, params, batch=8):
-    (x, _, _), a, b, _ = terms(seed, rho, schedules(batch), batch)
+def sample(seed, rho, scales, batch=8, paths=None):
+    if paths is None:
+        paths = schedules(batch)
+    (x, _, _), a, b, _ = terms(seed, rho, paths, batch)
     record, _ = encode(x, scales, 'gain', 2)
     codes = unpack(record, 2, x.shape[-1])
     target = np.interp(x, [-.4, 0., .4], scales[1:])
-    y = scores(np.stack([codes, a, b, target], axis=-1), params)
+    return np.stack([codes, a, b, target], axis=-1)
+
+
+def trial(seed, rho, scales, params, batch=8):
+    y = scores(sample(seed, rho, scales, batch), params)
     diff = y['quarter']-y['shared']
     z = np.column_stack([diff[:, 1], diff[:, 2], diff[:, 3],
                          y['older'][:, 1]-y['newer'][:, 1]])
