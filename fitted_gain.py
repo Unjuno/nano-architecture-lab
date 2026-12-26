@@ -15,15 +15,19 @@ METRICS = ('active', 'strong', 'vs_four', 'vs_previous', 'four_vs_previous', 'vs
            'vs_uniform', 'vs_swap', 'lower', 'upper', 'right_slope', 'benefit', 'cost')
 
 
-def coefficients(records):
+def coefficients(records, selector=None):
     """Sum linear and quadratic coefficients by seed and saturation point."""
     n = 0
     rows = []
     for size, record in records:
         if record is not None:
             dest, (pred, curvature, w, u, d, a, b) = record
-            weak, high = losses(pred, curvature)
-            strong = (high < weak)[..., None]
+            if selector is None:
+                weak, high = losses(pred, curvature)
+                selected = high < weak
+            else:
+                selected = selector(pred, curvature)
+            strong = selected[..., None]
             keep = (w > 0) & (d != 0) & strong.any(0)
             seed = (dest[:, 0]+n)[np.nonzero(keep)[0]]
             stop = (2*(d[keep] > 0)-u[keep])/d[keep]
@@ -59,8 +63,8 @@ def optimum(knots, terms):
     return t[i], risk[i]
 
 
-def train(out, records):
-    knots, terms = coefficients(records)
+def train(out, records, selector=None):
+    knots, terms = coefficients(records, selector)
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['sample', 'seeds', 'scale', 'vs_none', 'first_stop', 'last_stop',
                      'loo_min', 'loo_max'])
