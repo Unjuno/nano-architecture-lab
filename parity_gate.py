@@ -8,9 +8,13 @@ from alternating_gate import collect, contributions, masks, read_scales, read_ta
 SEEDS = range(44900, 45028)
 
 
-def detect(code):
+def contrast(code):
     pairs = code.astype(int).reshape(*code.shape[:-1], -1, 2)
-    return abs((pairs[..., 0]-pairs[..., 1]).sum(-1)) >= 4
+    return abs((pairs[..., 0]-pairs[..., 1]).sum(-1))
+
+
+def detect(code):
+    return contrast(code) >= 4
 
 
 def scores(x, levels):

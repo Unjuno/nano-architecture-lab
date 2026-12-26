@@ -45,9 +45,9 @@ def expected(keys, corr):
     return power, signal
 
 
-def trial(seed, scales, levels, batch=8):
+def observations(seed, scales, batch=8, rho=.98):
     dots, gate, power, signal, keys, corr = block_terms(
-        seed, .98, schedules(seed, batch), batch, with_paths=True)
+        seed, rho, schedules(seed, batch), batch, with_paths=True)
     g = gate[:-1]
     if (2*g > 1).any():
         raise ValueError('gate clipping would invalidate quadratic')
@@ -60,10 +60,14 @@ def trial(seed, scales, levels, batch=8):
     def evaluate(norm, dot):
         a = sums(g*g*norm)/LENGTH
         b = sums(g*dot)/LENGTH
-        return scores(np.stack([code, a, b], axis=-1), levels)
+        return np.stack([code, a, b], axis=-1)
     return np.stack([evaluate(power[:-1], signal[:-1]),
                      evaluate(power[:-1], s[..., cut]),
                      evaluate(p[..., cut]+.03**2, s[..., cut])])
+
+
+def trial(seed, scales, levels, batch=8):
+    return scores(observations(seed, scales, batch), levels)
 
 
 def collect(scales, levels, seeds=SEEDS):
