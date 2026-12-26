@@ -42,7 +42,7 @@ def split(values):
     return corr, dim
 
 
-def trace(dim, seed, center, amplitude, noise, batch, period):
+def trace(dim, seed, center, amplitude, noise, batch, period, *, raw_dim=False):
     keys = perturb(oscillations(dim, seed, center, amplitude, batch, period), seed, noise)
     traces = rolling(keys[:, 1:], lengths=LENGTHS, windows=(0, 20))
     for (n, p, s), (m, levels) in zip(prefixes(keys, LENGTHS), traces, strict=True):
@@ -50,7 +50,7 @@ def trace(dim, seed, center, amplitude, noise, batch, period):
         k = keys[:, 1:n+1]
         overlap = np.clip(np.abs((k[:, 1:]*k[:, :-1]).sum(-1)), 0., 1.)
         after, pooled = dimensions(k)
-        current = inputs(overlap, pooled[:, 0])
+        current = pooled[:, 0] if raw_dim else inputs(overlap, pooled[:, 0])
         g = path_gate(overlap**2, after)
         yield levels, overlap, current, g, p[:, 1:], s[:, 1:]
 
