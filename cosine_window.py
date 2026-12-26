@@ -4,6 +4,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
+from centered_read import loss_terms
 from linear_read import (AGES, COUNT, PATTERNS, RHOS, SEEDS, calibrate, check_levels,
                          collect, contrasts, gap, project, read_scales, read_tables,
                          replay, sample, state_moments, write_report)
@@ -32,7 +33,7 @@ def evaluate(keys, values, weights, local, gain, corr, widths, pairs):
     return evaluate_histories(keys, values, weights, local, gain, histories(corr, widths), pairs)
 
 
-def evaluate_histories(keys, values, weights, local, gain, inputs, pairs):
+def evaluate_histories(keys, values, weights, local, gain, inputs, pairs, *, with_terms=False):
     """Replay once and vary only the cosine sequences used for projection."""
     gate, power, signal = replay(keys, values)
     n = gate.shape[1]
@@ -49,6 +50,9 @@ def evaluate_histories(keys, values, weights, local, gain, inputs, pairs):
         estimate = project(state, cross[j, :, 1:n+1], cov[i])
         dot = (reads*estimate).sum(-1)
         predictions.append(gap(gate, weights, local, gain, read_power, dot)[0])
+    if with_terms:
+        linear, q, _, _ = loss_terms(gate, weights, local, gain, power, signal)
+        return np.stack(predictions), linear, q
     target = gap(gate, weights, local, gain, power, signal)[0]
     return np.stack(predictions), target
 

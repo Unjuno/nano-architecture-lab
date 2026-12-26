@@ -14,10 +14,14 @@ from neighbor_read import (AGES, COUNT, LENGTH, PATTERNS, RHOS, SEEDS, calibrate
 TEST = range(60700, 61212)
 
 
-def gap(gate, weights, local, gain, power, signal):
+def loss_terms(gate, weights, local, gain, power, signal):
     a = sums(gate[None]**2*power)/LENGTH
     b = sums(gate[None]*signal)/LENGTH
-    linear, q, _, full = fractions(weights, local, gain, a, b)
+    return fractions(weights, local, gain, a, b)
+
+
+def gap(gate, weights, local, gain, power, signal):
+    linear, q, _, full = loss_terms(gate, weights, local, gain, power, signal)
     weak, strong = losses(linear, q)
     return strong-weak, weak, full
 
