@@ -73,11 +73,13 @@ def losses(dots, scales, native, power, signal):
     return np.concatenate([change, shuffled[None]])/(dots.shape[-1]+1)
 
 
-def block_terms(seed, rho, schedules, batch=8):
+def block_terms(seed, rho, schedules, batch=8, *, innovation_seed=None):
     keys, _ = data(seed, batch, LENGTH, rho)
     rng = np.random.default_rng([seed, 46])
     raw = rng.normal(size=keys.shape)
     jitter = rng.uniform(-.4, .4, size=(batch, LENGTH))
+    if innovation_seed is not None:
+        raw = np.random.default_rng(innovation_seed).normal(size=keys.shape)
     groups = [chain(raw, jitter+mean) for mean in schedules]
     groups.append(raw/np.linalg.norm(raw, axis=2, keepdims=True))
     values = np.concatenate(groups)

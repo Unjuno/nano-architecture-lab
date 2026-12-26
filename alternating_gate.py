@@ -14,12 +14,16 @@ STRESS = [(s, offset) for s in (.1, .2) for offset in (0, 6, 12)]
 SEEDS = range(44600, 44792)
 
 
-def observations(seed, scales, batch=8):
+def schedules(seed, batch):
     paths = paired_schedules(seed, batch, CASES)
     for strength, offset in STRESS:
         pattern = (-1.)**((np.arange(LENGTH)+offset)//WIDTH)
         paths.extend(np.broadcast_to(sign*strength*pattern, (batch, LENGTH)) for sign in (1, -1))
-    return sample(seed, .98, scales, batch, paths)
+    return paths
+
+
+def observations(seed, scales, batch=8):
+    return sample(seed, .98, scales, batch, schedules(seed, batch))
 
 
 def collect(scales, seeds=SEEDS):
