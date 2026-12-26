@@ -41,11 +41,11 @@ def combine(parts):
     return np.mean(coeff, axis=0), changes, np.mean(fixed)
 
 
-def observations(dim, seed, noise, batch, *, lag=0, with_overlap=False):
+def observations(dim, seed, noise, batch, *, lag=0, with_overlap=False, rotate_space=True):
     for a, b, keys in streams(dim, seed, batch, aligned=True, switch=BEFORE+lag):
         if a == b:
             continue
-        data = perturb(rotate(keys, dim, 15-dim), seed, noise)
+        data = perturb(rotate(keys, dim, 15-dim if rotate_space else 0), seed, noise)
         traces = rolling(data[:, 1:], windows=(0, 20))
         for (n, p, s), (m, levels) in zip(prefixes(data, LENGTHS), traces, strict=True):
             assert n == m
