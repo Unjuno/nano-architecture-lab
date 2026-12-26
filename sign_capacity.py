@@ -54,7 +54,9 @@ def data(seed, batch, length, rho=.93):
 def readout_terms(keys, values, lengths):
     """Replay gate history, computing readout losses only at requested endpoints."""
     batch = len(keys)
-    count = len(CONDITIONS)
+    count, remainder = divmod(len(values), batch)
+    if remainder or not count:
+        raise ValueError("expected complete value batches for each key sequence")
     state = np.zeros((len(values), 16, 16))
     tracker = MeanPower(keys[:, 0])
     high = None

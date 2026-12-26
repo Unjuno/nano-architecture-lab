@@ -73,7 +73,7 @@ def losses(dots, scales, native, power, signal):
     return np.concatenate([change, shuffled[None]])/(dots.shape[-1]+1)
 
 
-def simulate(seed, rho, schedules, scales, batch=8, *, observer=None):
+def block_terms(seed, rho, schedules, batch=8):
     keys, _ = data(seed, batch, LENGTH, rho)
     rng = np.random.default_rng([seed, 46])
     raw = rng.normal(size=keys.shape)
@@ -85,12 +85,17 @@ def simulate(seed, rho, schedules, scales, batch=8, *, observer=None):
     pooled, _ = masks(values, neutral, positive)
     v = values[:, 1:]
     dots = (v[:, 1:]*v[:, :-1]).sum(2).reshape(len(groups), batch, -1)
-    if observer is not None:
-        observer(dots)
     cut = LENGTH-1-KEEP
     gate = g[:, :cut]
     native = np.where(pooled, np.minimum(1., gate*mult), gate)
-    y = losses(dots, scales, native, p[..., :cut], s[..., :cut])
+    return dots, native, p[..., :cut], s[..., :cut]
+
+
+def simulate(seed, rho, schedules, scales, batch=8, *, observer=None):
+    dots, *terms = block_terms(seed, rho, schedules, batch)
+    if observer is not None:
+        observer(dots)
+    y = losses(dots, scales, *terms)
     return np.stack([y, y-y[1], y-y[RULES.index('block96')]], axis=-1).mean(2)
 
 
