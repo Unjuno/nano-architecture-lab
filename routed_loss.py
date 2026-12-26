@@ -69,8 +69,8 @@ def contrasts(flags, half, full):
                      value-full, value-half, value, abs(a), abs(b)], axis=-1)
 
 
-def chunk(seeds, scales, levels, training):
-    result = np.zeros((len(seeds), 2, 2, len(AGES), len(FIELDS)))
+def active_losses(seeds, scales, levels, training):
+    """Return paired active records, ordered by seed, direction, pattern, age, record."""
     inputs = []
     for i, seed in enumerate(seeds):
         idx, corr, w, local, gain = candidates(seed, scales, levels, training)
@@ -87,6 +87,15 @@ def chunk(seeds, scales, levels, training):
         dest, paths, corr, w, local, gain = map(np.concatenate, zip(*inputs))
         a, b, flags = moments(paths, corr)
         _, _, half, full = fractions(w, local, gain, a, b)
+        return dest, flags, half, full
+    return None
+
+
+def chunk(seeds, scales, levels, training):
+    result = np.zeros((len(seeds), 2, 2, len(AGES), len(FIELDS)))
+    active = active_losses(seeds, scales, levels, training)
+    if active is not None:
+        dest, flags, half, full = active
         np.add.at(result, tuple(dest.T), contrasts(flags, half, full))
     return result/COUNT
 
