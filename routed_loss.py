@@ -69,7 +69,7 @@ def contrasts(flags, half, full):
                      value-full, value-half, value, abs(a), abs(b)], axis=-1)
 
 
-def active_losses(seeds, scales, levels, training, route_fn=None):
+def active_losses(seeds, scales, levels, training, route_fn=None, ages=AGES, pulse=48):
     """Return paired active records, ordered by seed, direction, pattern, age, record."""
     inputs = []
     for i, seed in enumerate(seeds):
@@ -77,9 +77,9 @@ def active_losses(seeds, scales, levels, training, route_fn=None):
         if not len(idx):
             continue
         for j, (before, after) in enumerate((RHOS, RHOS[::-1])):
-            keys = trajectories(seed, before, after, BATCH, AGES, durations=(LENGTH, 48))
+            keys = trajectories(seed, before, after, BATCH, ages, durations=(LENGTH, pulse))
             paths = keys[:, :, idx].reshape(-1, LENGTH, 16)
-            indices = np.indices((2, len(AGES), len(idx))).reshape(3, -1)
+            indices = np.indices((2, len(ages), len(idx))).reshape(3, -1)
             dest = np.column_stack([np.full(len(paths), i), np.full(len(paths), j),
                                     indices[0], indices[1]])
             inputs.append((dest, paths, *(x[indices[2]] for x in (corr, w, local, gain))))
