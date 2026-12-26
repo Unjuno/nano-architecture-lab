@@ -54,7 +54,7 @@ def report(out, records):
     write_report(out, contrasts(data), METRICS)
 
 
-if __name__ == '__main__':
+def run(seeds, reporter):
     with open(sys.argv[1]) as stream:
         levels = read_tables(stream)['shared', 'before']
     with open(sys.argv[2]) as stream:
@@ -65,6 +65,10 @@ if __name__ == '__main__':
     check_levels(levels)
     training = {r: calibrate(collect(r, SEEDS, scales), levels) for r in RHOS}
     with Pool(4) as pool:
-        records = dataset(pool, scales, levels, training, (codebook, beta), TEST,
+        records = dataset(pool, scales, levels, training, (codebook, beta), seeds,
                           partial(simulate, with_loss=True))
-        report(sys.stdout, records)
+        reporter(sys.stdout, records)
+
+
+if __name__ == '__main__':
+    run(TEST, report)
