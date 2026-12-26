@@ -41,7 +41,7 @@ def combine(parts):
     return np.mean(coeff, axis=0), changes, np.mean(fixed)
 
 
-def observations(dim, seed, noise, batch, *, lag=0):
+def observations(dim, seed, noise, batch, *, lag=0, with_overlap=False):
     for a, b, keys in streams(dim, seed, batch, aligned=True, switch=BEFORE+lag):
         if a == b:
             continue
@@ -52,7 +52,8 @@ def observations(dim, seed, noise, batch, *, lag=0):
             k = data[:, 1:n+1]
             sq = np.clip((k[:, 1:]*k[:, :-1]).sum(-1)**2, 0., 1.)
             g = path_gate(sq, dimensions(k)[0])
-            yield g, p[:, 1:], s[:, 1:], levels
+            row = g, p[:, 1:], s[:, 1:], levels
+            yield (*row, np.sqrt(sq)) if with_overlap else row
 
 
 def trial(dim, seed, noise, batch=32):
