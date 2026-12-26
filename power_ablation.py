@@ -11,15 +11,19 @@ from lag_gain import CELLS, eligibility
 from persistent_gain import PAIRS
 from power_threshold import CUT
 from rank_gain import perturb
-from switch_power import powers
+from streaming_power import means
 
 RULES = ('always', 'lag6', 'power', 'both')
 FIELDS = ('vs_none', 'vs_full', 'vs_union', 'margin80', 'vs_both', 'rate')
 
 
 def score(samples, active, change, effects, power):
+    return score_mean(samples, active, change, effects, power[:, :-1].mean(1))
+
+
+def score_mean(samples, active, change, effects, mean_power):
     _, extra, allowed = eligibility(samples, active)
-    weak = power[:, :-1].mean(1) < CUT
+    weak = mean_power < CUT
     masks = np.stack([extra, allowed, extra & weak, allowed & weak])
     base = (change*active[0]).mean()
     union = (change*extra).mean()
@@ -31,8 +35,8 @@ def trial(old, new, rho, noise, seed, batch=16):
     keys = perturb(shift_keys(old, new, seed, rho, batch), seed, noise)
     samples = tangent_samples(keys[:, 1:])
     trace = trace_keys(keys, old, new, 12, extra_gains=(1.19,))
-    tracker = powers(keys, range(BEFORE+1, keys.shape[1]), sigma=0.)
-    return np.mean([score(samples[:, :n-2], *row, power)
+    tracker = means(keys, range(BEFORE+1, keys.shape[1]))
+    return np.mean([score_mean(samples[:, :n-2], *row, power)
                     for row, (n, power) in zip(trace, tracker, strict=True)], axis=0)
 
 
