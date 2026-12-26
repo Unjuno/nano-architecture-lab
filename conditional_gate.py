@@ -45,7 +45,7 @@ def expected(keys, corr):
     return power, signal
 
 
-def observations(seed, scales, batch=8, rho=.98):
+def observations(seed, scales, batch=8, rho=.98, *, with_gate=False):
     dots, gate, power, signal, keys, corr = block_terms(
         seed, rho, schedules(seed, batch), batch, with_paths=True)
     g = gate[:-1]
@@ -61,6 +61,8 @@ def observations(seed, scales, batch=8, rho=.98):
         a = sums(g*g*norm)/LENGTH
         b = sums(g*dot)/LENGTH
         return np.stack([code, a, b], axis=-1)
+    if with_gate:
+        return evaluate(p[..., cut]+.03**2, s[..., cut]), g
     return np.stack([evaluate(power[:-1], signal[:-1]),
                      evaluate(power[:-1], s[..., cut]),
                      evaluate(p[..., cut]+.03**2, s[..., cut])])
