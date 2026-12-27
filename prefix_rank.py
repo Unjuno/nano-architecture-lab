@@ -15,7 +15,7 @@ METRICS = ('prefix_minus_shuffle', 'prefix', 'shuffle', 'full', 'prefix_minus_fu
 def policies(gates, threshold, linear, quadratic):
     full, prefix = gates[:2]
     if not np.isfinite(prefix).all():
-        raise ValueError('need finite first-half scores')
+        raise ValueError('need finite ordering scores')
     widths, _ = fractions(full, threshold)
     first, second = reverse_moments(prefix, widths)
     full_first, full_second = reverse_moments(full, widths)
@@ -31,7 +31,7 @@ def experiment(out, records, scale, *, high, policy, thresholds, pairs_out):
     if sum(n for n, _ in records) != len(TEST):
         raise ValueError('expected exactly 8192 evaluation seeds')
     rows = list(observations(records, scale, high, policy, thresholds, TEST,
-                             evaluate=policies, windows=True))
+                             evaluate=policies, score_fn=lambda record, j: record[1][-2][:, j]))
     report(out, pairs_out, rows, len(TEST), METRICS, 174)
 
 
