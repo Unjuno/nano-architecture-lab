@@ -8741,6 +8741,37 @@ tL + t²Q とすると、並べ替え後の期待値は幅の平均 × L ＋ 幅
 最小費用割当で改善余地を測る。最適割当 − 無作為の平均差の95%区間上端が負になるかを
 判定し、合計順位と最適割当の差も記録する。正解を使うため、推論時の性能とは区別する。
 
+## 177　引き下げ幅の並べ替えだけでどこまで誤差を減らせるか
+
+[独立評価](oracle_rank.csv)は418000〜426191の8,192シード。176と同じ一時下降の
+急な群でH側の非クリップ部分の B = Σ(wa) が正の行を選び、171の幅の集合を固定した。
+各行 i に幅 t を与えたときの正解に対する誤差変化を W = Σw で割り、
+一次係数と二次係数から費用 C(i,t) を求めた。同じ幅も別々の列として扱い、
+各行に1列ずつ重複なく割り当てるハンガリー法でシードごとの平均費用を最小化した。
+
+[共通の155シード](oracle_rank_pairs.csv)に強群668行、弱群704行があった。
+共通シードを20,000回復元抽出し、最適割当 − 無作為の平均差の95%区間上端が
+負なら改善余地ありとした。全幅を各行に直接適用した費用表を別途作成し、
+SciPy の linear_sum_assignment で最小値を照合した。無作為配分、176の合計順位の
+シード別期待値と主区間も直接計算で検算した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|最適割当 − 無作為|−86.632|[−102.924, −72.743]|
+|合計順位 − 最適割当|+81.520|[+68.315, +96.046]|
+|最適割当 − 全行H比率1|−74.557|[−124.374, −25.710]|
+|無作為 − 全行H比率1|+12.076|[−32.781, +56.852]|
+
+固定した幅の並べ替えに改善余地があった。最適費用は定義上、無作為配分の期待値以下に
+なるため、主比較では差の大きさが重要になる。副次比較では幅を全く適用しない場合も
+上回った。ただし、正解を見て選んだ割当であり、推論時の改善は未確認である。
+両群のそろうシードは全体の約1.9%に限られる。
+
+次は独立した8,192シードで、対象行と幅を固定し、H側の非クリップ部分での
+2つの出力候補の差の二乗を w で加重平均する。この値が小さく、幅を変えても出力が
+動きにくい行から大きく下げる。無作為配分との誤差差の95%区間上端が負になるかを
+判定し、最適割当までの差も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9019,6 +9050,7 @@ OPENBLAS_NUM_THREADS=1 python reverse_rank.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python prefix_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv prefix_rank_pairs.csv < tail_scale.csv > prefix_rank.csv
 OPENBLAS_NUM_THREADS=1 python key_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv key_rank_pairs.csv < tail_scale.csv > key_rank.csv
 OPENBLAS_NUM_THREADS=1 python joint_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv joint_rank_pairs.csv < tail_scale.csv > joint_rank.csv
+OPENBLAS_NUM_THREADS=1 python oracle_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv oracle_rank_pairs.csv < tail_scale.csv > oracle_rank.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
