@@ -8078,6 +8078,30 @@ H比率を1から r ≈ 0.9172 に下げた。各行の混合後の二乗誤差�
 二次係数の積の総和で割る。この加重平均二乗変位でも強群 − 弱群の95%区間下端が
 正になるか、シード単位で分子と分母を一緒に復元抽出して検証する。
 
+## 153　非クリップ部分の重みを正規化しても強群の二乗変位は大きいか
+
+[独立評価](free_displacement.csv)は249200〜253295の4,096シード。152と同じ一時下降の
+急な群で、H側のクリップ前の出力が [0, 2] に入るブロックに絞った。ブロック重みを
+w、二次係数を a、H比率を1から約0.9172へ下げたときの出力変位を Δ とする。
+各群で Σ(waΔ²) / Σ(wa) を求め、強群 − 弱群の95%区間下端が正なら支持とした。
+分子は152の非クリップ部分の二次項とシード別に照合した。両群の分子と分母を
+同じシード単位で20,000回復元抽出し、各回の総和から比を計算した。
+
+|群|対象行数|重みが正のシード数|Σ(wa)|加重平均二乗変位|95%区間（変位の二乗は×10⁻⁴）|
+|---|---:|---:|---:|---:|---:|
+|強|1,185|247|0.008429|7.802|[7.106, 8.509]|
+|弱|7,242|1,289|0.034445|7.148|[6.849, 7.462]|
+|強 − 弱|—|—|—|+0.654|[−0.114, +1.421]|
+
+点推定は強群で約9%大きかったが、区間はゼロを含み、仮説は支持されなかった。
+1,024シードずつの群間差は +1.118、+1.200、−0.359、+0.418（×10⁻⁴）。
+正規化しても群内での重みの偏りは残る。群間差がないとは結論できない。
+
+152の1行当たりの寄与は、今回の加重平均二乗変位と1行当たりの Σ(wa) の積になる。
+後者は今回の標本で強群7.113、弱群4.756（×10⁻⁶）。次は独立標本でこの重みの
+群間差を主判定とし、非クリップ部分の重みがゼロの行も含めた1行当たりの
+Σ(wa) で強群 − 弱群の95%区間下端が正になるかを検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8333,6 +8357,7 @@ OPENBLAS_NUM_THREADS=1 python pulse_groups.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python pulse_curvature.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_curvature.csv
 OPENBLAS_NUM_THREADS=1 python curvature_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_replication.csv
 OPENBLAS_NUM_THREADS=1 python curvature_clip.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_clip.csv
+OPENBLAS_NUM_THREADS=1 python free_displacement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_displacement.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
