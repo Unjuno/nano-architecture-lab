@@ -12,24 +12,29 @@ TEST = range(317200, 325392)
 TERMS = ('total', 'linear', 'quadratic')
 
 
-def collect(records, scale, high, policy, thresholds, *, transform=None):
+def row_effects(record, scale, high, policy, thresholds):
     step = 1-(policy[1]+policy[2][1])/2
+    dest, keep, group, _, mass, weight = row_inputs(record, scale, high, policy, thresholds)
+    _, _, w, u, d, a, b, _, _ = record[1]
+    _, _, left = bounded_change(BOOST*scale, u, d)
+    raw, upper, right = bounded_change(high, u, d)
+    shift = step*(left-right)
+    free = w*(raw == upper)
+    linear = (2*free*(a*upper-b)*shift).sum(-1)
+    quadratic = (free*a*shift**2).sum(-1)
+    # Normalize each redraw before forming a seed mean.
+    valid = mass > 0
+    values = [np.divide(term, weight, out=np.zeros_like(term), where=valid)
+              for term in (linear, quadratic)]
+    return dest, keep, group, valid, values
+
+
+def collect(records, scale, high, policy, thresholds, *, transform=None):
     data = np.zeros((sum(n for n, _ in records), 2, 3))
     start = 0
     for n, record in records:
         if record is not None:
-            dest, keep, group, _, mass, weight = row_inputs(record, scale, high, policy, thresholds)
-            _, _, w, u, d, a, b, _, _ = record[1]
-            _, _, left = bounded_change(BOOST*scale, u, d)
-            raw, upper, right = bounded_change(high, u, d)
-            shift = step*(left-right)
-            free = w*(raw == upper)
-            linear = (2*free*(a*upper-b)*shift).sum(-1)
-            quadratic = (free*a*shift**2).sum(-1)
-            # Normalize each redraw before forming a seed mean.
-            valid = mass > 0
-            values = [np.divide(term, weight, out=np.zeros_like(term), where=valid)
-                      for term in (linear, quadratic)]
+            dest, keep, group, valid, values = row_effects(record, scale, high, policy, thresholds)
             if transform is not None:
                 values = transform(*values)
             pairs = np.column_stack([term.sum(0) for term in (*values, valid)])
