@@ -43,18 +43,19 @@ def compare(*terms, scale, high, policy):
                      steep*right], axis=-1).mean(0)
 
 
-def report(out, records, scale, *, high, policy):
-    result = np.zeros((len(TEST), len(PATTERNS), len(METRICS)))
+def report(out, records, scale, *, high, policy, seeds=TEST, evaluator=compare,
+           metrics=METRICS, primary=PRIMARY):
+    result = np.zeros((len(seeds), len(PATTERNS), len(metrics)))
     start = 0
     for n, record in records:
         if record is not None:
             dest, terms = record
-            values = compare(*terms, scale=scale, high=high, policy=policy)
+            values = evaluator(*terms, scale=scale, high=high, policy=policy)
             np.add.at(result[start:start+n], (dest[:, 0], dest[:, 2]), values)
         start += n
-    if start != len(TEST):
+    if start != len(seeds):
         raise ValueError('incomplete evaluation sample')
-    summarize(out, result/(COUNT*len(RHOS)*len(AGES)), metrics=METRICS, primary_metrics=PRIMARY)
+    summarize(out, result/(COUNT*len(RHOS)*len(AGES)), metrics=metrics, primary_metrics=primary)
 
 
 if __name__ == '__main__':

@@ -7261,6 +7261,35 @@ L からの誤差増分 rD − 4r(1−r)G を最小にするため、r = 0.5 −
 次は両群を一緒に動かす代わりに、急な群だけ共通比率に半分近づける。
 独立標本で129の傾き別と今回の中点を両変化でともに上回るか調べる。
 
+## 131　急な群だけ混合比を共通比率に近づけると改善するか
+
+[129の判定と比率](slope_fit.csv)を固定し、最上段の急な群だけ H 側の比率を
+0.9392から130の0.9172に下げた。緩い群は129の0.3198を保つ。したがって
+129との差は急な群だけ、130との差は緩い群だけに生じる。逆に緩い群だけを
+調整する対照（緩い群0.6075、急な群0.9392）との差は、この2差の和になる。
+
+[独立評価](steep_only.csv)は149500〜153595の4,096シード。持続変化と60件の
+一時変化で129と130に対する誤差差の個別95%区間上端が4つとも負なら支持する。
+非発動を含め130と同じ集計でシード単位の対応付き復元抽出を20,000回行った。
+
+|急な群だけ調整 − 対照（×10⁻⁹）|変化|平均|個別95%区間|4比較の同時95%区間|
+|---|---|---:|---:|---:|
+|129|持続|−0.03307|[−0.08750, +0.02061]|[−0.10065, +0.03452]|
+|129|一時|+0.00467|[−0.04265, +0.05339]|[−0.05533, +0.06468]|
+|130|持続|−0.03014|[−0.13973, +0.07738]|[−0.16656, +0.10629]|
+|130|一時|−0.06871|[−0.17467, +0.03648]|[−0.19700, +0.05958]|
+
+全区間がゼロを含み、仮説は支持されなかった。129より誤差が下がった系列の
+利得と上がった系列の損失は全系列平均で持続0.44180と0.40873、一時0.41631と
+0.42098（×10⁻⁹）で、相殺が大きい。緩い群だけ調整した対照との差も持続
+−0.06320 [−0.19330, +0.06358]、一時 −0.06404 [−0.18794, +0.05723]
+（×10⁻⁹、個別95%区間）で優劣は判定できない。固定比率の比較であり、
+再学習時の変動は含まない。
+
+次は急な群で出力ゲートの平均二乗を使い、調整する系列を選べるか調べる。
+学習標本の中央値を境界にゲートの強い側だけを調整し、独立標本の両変化で
+129と131をともに上回るか検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -7494,6 +7523,7 @@ OPENBLAS_NUM_THREADS=1 python saturated_midpoint.py phase_levels.csv block_level
 OPENBLAS_NUM_THREADS=1 python output_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv mixture_fit.csv mixture_sensitivity.csv < tail_scale.csv > output_mixture.csv
 OPENBLAS_NUM_THREADS=1 python slope_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > slope_mixture.csv
 OPENBLAS_NUM_THREADS=1 python shrink_slope.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > shrink_slope.csv
+OPENBLAS_NUM_THREADS=1 python steep_only.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > steep_only.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
