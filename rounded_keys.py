@@ -15,6 +15,10 @@ def changes(keys):
     if keys.shape[1] < 3:
         raise ValueError('need at least two adjacent products')
     dots = (keys[:, :-1]*keys[:, 1:]).sum(-1)
+    return from_products(dots)
+
+
+def from_products(dots):
     split = dots.shape[1]//2
     left, right = dots[:, :split], dots[:, split:]
     a, b = left.mean(1), right.mean(1)

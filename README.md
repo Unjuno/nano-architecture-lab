@@ -7873,6 +7873,47 @@ u を [0, 1) で積分した。復元時の共通の加算項は前後半の差�
 個別丸めの利得が原点平均で縮むか、1/8と1/16で差の差を測り、評価シードの
 違いを除いて検証する。
 
+## 146　同じ系列で格子原点を平均すると個別丸めの利得は縮むか
+
+[独立評価](paired_origins.csv)は215000〜219095の4,096シード。各系列の同じ内積列に
+144の原点固定と145の原点一様積分を適用し、再帰状態、ゲート、出力混合比を共有する。
+同点は上昇扱い。各原点条件で D = 個別丸めの誤差 − 平均後丸めの誤差と置き、
+D(原点平均) − D(固定) を系列ごとに求めた。正なら個別丸めの利得が縮む。
+刻み幅1/8、1/16と持続変化、60件の一時変化の4比較すべてで同時95%区間下端が
+正なら支持する。非発動を含め、シード単位の対応付き復元抽出20,000回で区間を求めた。
+各変化の発動系列は80,816件、急な群は持続13,676件、一時14,165件。
+
+|刻み幅|変化|D(固定)|D(原点平均)|利得の縮小量|縮小量の同時95%区間（すべて×10⁻⁹）|
+|---|---|---:|---:|---:|---:|
+|1/8|持続|−0.142452|−0.044973|+0.097479|[+0.053223, +0.141735]|
+|1/8|一時|−0.156918|−0.052960|+0.103958|[+0.049887, +0.158029]|
+|1/16|持続|−0.107339|−0.089945|+0.017394|[+0.006384, +0.028404]|
+|1/16|一時|−0.156918|−0.105919|+0.050998|[+0.024473, +0.077524]|
+
+4比較とも同時区間が正で、利得の縮小を確認した。今回の標本では原点平均後の
+D も4比較とも個別95%区間が負だった。145で区間がゼロを含んだことを、原点を
+平均すれば利得が消失するという証拠にはできない。
+
+|原点平均 − 固定（×10⁻⁹）|変化|個別丸めの誤差差|平均後丸めの誤差差|
+|---|---|---:|---:|
+|1/8|持続|+0.085471|−0.012008|
+|1/8|一時|+0.094151|−0.009807|
+|1/16|持続|+0.028490|+0.011096|
+|1/16|一時|+0.031384|−0.019615|
+
+縮小は下降方向で生じた。上昇方向は同点でも上昇扱いなので判定が変わらない。
+一時変化では145の式から原点平均後に残る利得は固定時の
+(0.05/h) × (1 − 60/384) 倍で、1/8なら33.75%、1/16なら67.5%となる。
+この比率は生成条件で決まる。持続の1/16では90件の変化だけ固定時の平均後丸めも
+下降を捉えるため、同じ倍率では表せない。
+
+副次評価で同点を下降扱いに替えると縮小量の個別95%区間は4比較ともゼロを含んだ。
+同点時だけ140のゲートに戻す場合、1/8の縮小量は持続−0.000088、一時+0.013665、
+1/16では持続−0.000046、一時+0.006703（×10⁻⁹）。主結果は同点処理と固定内積に
+依存する。次は原点を平均した個別丸めに絞り、同点時だけゲートに戻すと上昇固定と
+下降固定の双方を上回るか、独立標本で検証する。刻み幅間で同じ判定差が比例するため、
+主判定は1/8の両変化と2対照の4比較とし、1/16は比例関係の検算に使う。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8121,6 +8162,7 @@ OPENBLAS_NUM_THREADS=1 python direction_control.py phase_levels.csv block_levels
 OPENBLAS_NUM_THREADS=1 python key_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > key_direction.csv
 OPENBLAS_NUM_THREADS=1 python rounded_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > rounded_keys.csv
 OPENBLAS_NUM_THREADS=1 python shifted_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > shifted_keys.csv
+OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > paired_origins.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
