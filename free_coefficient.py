@@ -24,13 +24,13 @@ def estimates(sums):
     return np.concatenate([coefficient, weight, effects], axis=-1)
 
 
-def bootstrap(data, draws=20000):
+def bootstrap(data, draws=20000, *, statistic=estimates):
     rng = np.random.default_rng(149)
-    samples = np.empty((draws, len(METRICS)))
+    samples = np.empty((draws, statistic(data.sum(0)).size))
     for i in range(0, draws, 128):
         block = samples[i:i+128]
         ids = rng.integers(len(data), size=(len(block), len(data)))
-        block[:] = estimates(data[ids].sum(1))
+        block[:] = statistic(data[ids].sum(1))
     return np.quantile(samples, [.025, .975], axis=0)
 
 
