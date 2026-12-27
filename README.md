@@ -8309,6 +8309,29 @@ B/W をゲート群別、シード別に平均した。強群を観測した272�
 検証する。差が厳密にゼロの組は件数を記録して除き、片側の正確二項検定で
 有意水準5%を用いる。平均差は副次評価とする。
 
+## 162　共通シードで強群の二次係数が上回る確率は半分を超えるか
+
+[独立評価](paired_sign.csv)は292000〜300191の8,192シード。161と同じ一時下降の
+急な群で、非クリップ部分の B = Σ(wa) が正の行の B/W（W = Σw）をシード別、
+ゲート群別に平均した。[両群を観測したシード](sign_pairs.csv)ごとに強群平均から
+弱群平均を引き、厳密にゼロの組を除いた正の割合を主指標とした。帰無仮説は
+正の確率が50%以下。片側の正確二項検定で有意水準を5%とし、全件生成後に判定した。
+
+|共通シード|正|負|同点|正の割合|片側p値|
+|---:|---:|---:|---:|---:|---:|
+|188|113|75|0|60.1%|0.003404|
+
+主仮説を支持した。p値は成功確率0.5で188回中113回以上となる確率を二項係数から
+計算し、SciPy の binomtest でも照合した。副次評価で同点を含む共通シードを
+20,000回復元抽出した平均差は +0.306、95%区間は [+0.045, +0.565]（×10⁻⁶）。
+行から直接求めた差と出力したシード番号、平均差の区間も検算した。
+
+共通シードは全体の約2.3%で、この結果を片群だけのシードには一般化できない。
+また、シード内の群平均の比較では、個々の行の大小関係は分からない。
+次は独立した8,192シードで、共通シードごとに強群と弱群から各1行を一様に
+選ぶ場合の勝率を全組合せで求める。同点を0.5勝とし、各シードを等しく扱って
+復元抽出した平均勝率の95%区間下端が50%を超えるかを検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8572,6 +8595,7 @@ OPENBLAS_NUM_THREADS=1 python equal_rows.py phase_levels.csv block_levels.csv ga
 OPENBLAS_NUM_THREADS=1 python equal_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_seeds.csv
 OPENBLAS_NUM_THREADS=1 python common_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > common_seeds.csv
 OPENBLAS_NUM_THREADS=1 python common_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv common_pairs.csv < tail_scale.csv > common_replication.csv
+OPENBLAS_NUM_THREADS=1 python paired_sign.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv sign_pairs.csv < tail_scale.csv > paired_sign.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
