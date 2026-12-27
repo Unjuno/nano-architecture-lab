@@ -7974,6 +7974,31 @@ strong_increase または strong_decrease を変化別に dest[:, 0] ごとに�
 対象件数で割った1件当たりの誤差差が強群で弱群より小さいかを、独立標本で
 シードごとに分子と分母を一緒に復元抽出して検証する。
 
+## 149　一時下降でH比率を下げたときの1件当たりの誤差差は強群で小さいか
+
+[独立評価](pulse_groups.csv)は227900〜231995の4,096シード。60件の一時下降で
+急な群に該当する再抽出の各行を1件とし、全区間の出力ゲート二乗平均が学習時の
+中央値を超える行を強群、残りを弱群とした。両群で同じ出力を使ってH比率1と
+約0.9172を比較し、変更後の誤差から変更前の誤差を引いた。各群の誤差差の総和を
+その群の総件数で割る。主判定は強群から弱群を引いた差の95%区間上端が負かどうか。
+対象のないシードも含めて4,096シードを20,000回復元抽出し、各回で両群の分子と
+分母を同じ抽出結果から再計算した。区間は2.5、97.5パーセンタイル。
+
+|群|件数|該当シード数|1件当たりの誤差差（×10⁻⁷）|95%区間（×10⁻⁷）|
+|---|---:|---:|---:|---:|
+|強|1,148|272|+1.026|[−0.390, +2.535]|
+|弱|6,942|1,296|+0.547|[−0.038, +1.147]|
+|強 − 弱|—|—|+0.479|[−1.056, +2.084]|
+
+点推定は予測と逆で、区間はゼロを含み、仮説は支持されなかった。シード順に
+1,024ずつ分けた群間差も −2.421、+2.180、+1.310、+0.799（×10⁻⁷）と符号が揃わない。
+全バッチで出力を直接混合した誤差差と件数をシード別に照合した。ゲート強度は
+無作為に割り付けていないため、群間差からゲート自体の因果効果は推定できない。
+
+次は混合比に対して誤差が二次式になる性質を使い、同じ一時下降でH比率を下げた
+ときの誤差差を、比率1での傾きによる一次項と曲率による二次項に分ける。
+独立標本で1件当たりの二次項が強群で弱群より大きいかを主判定とする。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8225,6 +8250,7 @@ OPENBLAS_NUM_THREADS=1 python shifted_keys.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > paired_origins.csv
 OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > tie_gate.csv
 OPENBLAS_NUM_THREADS=1 python strong_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > strong_direction.csv
+OPENBLAS_NUM_THREADS=1 python pulse_groups.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_groups.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
