@@ -8102,6 +8102,34 @@ w、二次係数を a、H比率を1から約0.9172へ下げたときの出力変
 群間差を主判定とし、非クリップ部分の重みがゼロの行も含めた1行当たりの
 Σ(wa) で強群 − 弱群の95%区間下端が正になるかを検証する。
 
+## 154　非クリップ部分の1行当たりの重みは強群で大きいか
+
+[独立評価](free_mass.csv)は253500〜257595の4,096シード。153と同じ一時下降の
+急な群で、H側の非クリップ部分の Σ(wa) を対象行数で割った値を M とする。
+非クリップ部分の重みがゼロの行も分母に残した。主判定は M の差（強 − 弱）の
+95%区間下端が正となること。シード単位で両群の分子と分母を一緒に20,000回
+復元抽出し、各回の総和から比を求めた。149の集計関数でも主区間を照合した。
+
+|群|対象行数|対象シード数|重みが正のシード数|M|95%区間（Mは×10⁻⁶）|
+|---|---:|---:|---:|---:|---:|
+|強|1,087|272|252|5.448|[4.801, 6.145]|
+|弱|6,833|1,266|1,185|4.825|[4.580, 5.073]|
+|強 − 弱|—|—|—|+0.624|[−0.066, +1.367]|
+
+強群で約13%大きく、シード順に1,024ずつ分けた差も +0.705、+0.448、+1.213、
++0.144（×10⁻⁶）だったが、全体の区間がゼロを含み仮説は支持されなかった。
+153の探索値 +2.357（×10⁻⁶）より小さく、区分ごとの符号だけでは判断できない。
+
+副次評価では153の加重平均二乗変位を D とし、1行当たりの二次項 MD の群間差を
+「Mの差 × 両群のDの単純平均」と「Dの差 × 両群のMの単純平均」に分けた。
+前者は +0.454 [−0.048, +0.996]、後者は −0.092 [−0.501, +0.335]、
+合計は +0.362 [−0.286, +1.066]（×10⁻⁹、個別95%区間）。いずれもゼロを含み、
+重みが群間差を説明するとは結論できない。この分解は観測値の恒等式である。
+
+次は非クリップ部分の Σ(wa) が正の行の割合と、その行に限った平均重みの積に
+M を分ける。独立標本で、正の行に限定した平均重みの強群 − 弱群の95%区間下端が
+正となるかを主判定とする。行の選別はシード別に合算する前に行う。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8358,6 +8386,7 @@ OPENBLAS_NUM_THREADS=1 python pulse_curvature.py phase_levels.csv block_levels.c
 OPENBLAS_NUM_THREADS=1 python curvature_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_replication.csv
 OPENBLAS_NUM_THREADS=1 python curvature_clip.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_clip.csv
 OPENBLAS_NUM_THREADS=1 python free_displacement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_displacement.csv
+OPENBLAS_NUM_THREADS=1 python free_mass.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_mass.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
