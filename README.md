@@ -8255,6 +8255,34 @@ B/W をゲート群別、シード別に平均した。強群を観測した272�
 平均差を同時に求める。同じシード列を復元抽出して両方式の対応を保ち、前者から
 後者を引いた差の95%区間下端が正になるかを主判定とする。
 
+## 160　同じ標本で共通シードに絞ると二次係数の群間差は縮むか
+
+[独立評価](seed_selection.csv)は279300〜283395の4,096シード。158、159と同じ
+一時下降の急な群で、非クリップ部分の B = Σ(wa) が正の行の B/W（W = Σw）を
+群別、シード別に平均した。各群で対象行があるシードを使う場合と、両群で
+対象行があるシードだけを使う場合で、強群 − 弱群を求めた。前者から後者を
+引いた差の95%区間下端が正なら縮小を支持する。
+
+全4,096シードから20,000回復元抽出し、各回で同じシード列を両方式に適用した。
+159では共通シード数を固定したが、今回は共通シードの抽出数も変動する。
+欠測を除いた各群の平均差からシード内の差の平均を引く直接計算でも、
+主判定の点推定と区間を検算した。
+
+|対象|強群|弱群|強 − 弱|群間差の95%区間（すべて×10⁻⁶）|
+|---|---:|---:|---:|---:|
+|群別の有効シード（強254、弱1,257）|3.052|2.511|+0.542|[+0.323, +0.762]|
+|共通の88シード|3.174|2.494|+0.680|[+0.319, +1.040]|
+|群別 − 共通|−0.122|+0.016|−0.138|[−0.481, +0.202]|
+
+共通シードに絞ると点推定はむしろ広がり、縮小仮説は支持されなかった。
+両方式の同等性も示せない。159と異なり今回は共通シードでも区間が正だった。
+共通シードは全体の約2.1%に限られ、標本間の違いを選別だけで説明できない。
+ゲートの強弱は観測による分類であり、同一シード内でも行の条件は異なり得る。
+
+次は共通シード内の差の再現性を調べる。独立した8,192シードに固定し、
+159と同じ共通シードだけの復元抽出で、平均差の95%区間下端が正になるかを
+主判定とする。159、160の標本は合算せず、途中で判定しない。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8517,6 +8545,7 @@ OPENBLAS_NUM_THREADS=1 python free_coefficient.py phase_levels.csv block_levels.
 OPENBLAS_NUM_THREADS=1 python equal_rows.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_rows.csv
 OPENBLAS_NUM_THREADS=1 python equal_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_seeds.csv
 OPENBLAS_NUM_THREADS=1 python common_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > common_seeds.csv
+OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
