@@ -8594,6 +8594,35 @@ p = k/n と置いた。H比率を1から約0.9172に下げる幅を1単位とす
 二次項には幅の二乗平均を掛ける。順位配分 − 並べ替えの平均差の95%区間下端が
 正となるかを主判定とし、大きい幅を強いゲートに割り当てることで誤差が増すかを調べる。
 
+## 172　同じ幅をゲート順位に沿って割り当てると無作為な並べ替えより誤差が増えるか
+
+[独立評価](rank_shuffle.csv)は376000〜384191の8,192シード。171と同じ一時下降の
+急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を対象とした。171の順位配分で
+得たH比率の引き下げ幅をシード内で固定し、強いゲートほど大きく下げる方式と、
+幅だけを一様に並べ替える方式を比較した。幅 t での各行の正規化誤差変化を
+tL + t²Q とすると、並べ替え後の期待値は幅の平均 × L ＋ 幅の二乗平均 × Q になる。
+
+[共通の189シード](rank_shuffle_pairs.csv)で強群718行、弱群878行を観測した。
+各シード内で全対象行を平均し、共通シードを等確率で20,000回復元抽出した。
+順位 − 並べ替えの平均差の95%区間下端が正なら支持とした。各シードで幅を
+循環移動して各行に全幅を一度ずつ適用し、直接混合した誤差の平均と主区間を照合した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|順位 − 並べ替え|+11.525|[+0.843, +22.397]|
+|一次項の差|+11.494|[+0.832, +22.357]|
+|二次項の差|+0.030|[−0.010, +0.075]|
+|並べ替え − 均等|+0.123|[+0.096, +0.156]|
+
+主仮説を支持した。各シードで幅の分布を揃えても、順位に沿わせると
+誤差が増えた。差の大半は一次項に由来した。全行H比率1に対する平均変化は
+順位 +30.764、並べ替え +19.239（×10⁻⁹）で、どちらも個別区間はゼロを含む。
+共通シードは全体の約2.3%で、逆順にすれば改善するかはまだ分からない。
+
+次は独立した8,192シードで、同じ幅の集合から弱いゲートほど大きい幅を割り当てる。
+同順位内では該当する幅の並べ替えの期待誤差を使い、幅の分布を維持する。
+逆順 − 全行での一様な並べ替えの平均差の95%区間上端が負となるかを検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8867,6 +8896,7 @@ OPENBLAS_NUM_THREADS=1 python gate_budget.py phase_levels.csv block_levels.csv g
 OPENBLAS_NUM_THREADS=1 python uniform_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv uniform_budget_pairs.csv < tail_scale.csv > uniform_budget.csv
 OPENBLAS_NUM_THREADS=1 python midpoint_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_budget_pairs.csv < tail_scale.csv > midpoint_budget.csv
 OPENBLAS_NUM_THREADS=1 python rank_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv rank_budget_pairs.csv < tail_scale.csv > rank_budget.csv
+OPENBLAS_NUM_THREADS=1 python rank_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv rank_shuffle_pairs.csv < tail_scale.csv > rank_shuffle.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py

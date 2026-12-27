@@ -33,7 +33,7 @@ def policies(scores, threshold, linear, quadratic):
             np.mean((rank-gate)*linear), np.mean((rank**2-gate)*quadratic))
 
 
-def observations(records, scale, high, policy, thresholds, seeds):
+def observations(records, scale, high, policy, thresholds, seeds, *, evaluate=policies):
     start = 0
     for n, record in records:
         if record is not None:
@@ -44,7 +44,7 @@ def observations(records, scale, high, policy, thresholds, seeds):
                 j = np.nonzero(rows)[1]
                 k = np.count_nonzero(group[j] == 0)
                 if 0 < k < len(j):
-                    result = policies(scores[j], thresholds[0], *(v[rows] for v in values))
+                    result = evaluate(scores[j], thresholds[0], *(v[rows] for v in values))
                     yield seeds[start+i], k, len(j)-k, *result
         start += n
 
@@ -53,14 +53,18 @@ def experiment(out, records, scale, *, high, policy, thresholds, pairs_out):
     if sum(n for n, _ in records) != len(TEST):
         raise ValueError('expected exactly 8192 evaluation seeds')
     rows = list(observations(records, scale, high, policy, thresholds, TEST))
+    report(out, pairs_out, rows, len(TEST), METRICS, 171)
+
+
+def report(out, pairs_out, rows, sample_size, metrics, rng_seed):
     if len(rows) < 2:
         raise ValueError('need at least two common seeds')
     writer = csv.writer(pairs_out, lineterminator='\n')
-    writer.writerow(['seed', 'strong_rows', 'weak_rows', *METRICS])
+    writer.writerow(['seed', 'strong_rows', 'weak_rows', *metrics])
     writer.writerows(rows)
     values = np.array(rows)[:, 3:]
-    rng = np.random.default_rng(171)
-    draws = np.empty((20000, len(METRICS)))
+    rng = np.random.default_rng(rng_seed)
+    draws = np.empty((20000, len(metrics)))
     for i in range(0, len(draws), 200):
         ids = rng.integers(len(rows), size=(200, len(rows)))
         draws[i:i+200] = values[ids].mean(1)
@@ -68,8 +72,8 @@ def experiment(out, records, scale, *, high, policy, thresholds, pairs_out):
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['metric', 'seeds', 'common', 'strong_rows', 'weak_rows', 'mean', 'lower', 'upper'])
     counts = np.array(rows)[:, 1:3].sum(0).astype(int)
-    for j, name in enumerate(METRICS):
-        writer.writerow([name, len(TEST), len(rows), *counts, values[:, j].mean(), lo[j], hi[j]])
+    for j, name in enumerate(metrics):
+        writer.writerow([name, sample_size, len(rows), *counts, values[:, j].mean(), lo[j], hi[j]])
 
 
 if __name__ == '__main__':
