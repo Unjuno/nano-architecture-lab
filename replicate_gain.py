@@ -60,9 +60,10 @@ def bootstrap(values, primary, draws=20000, batch=256):
     return se, np.quantile(boot, [.025, .975], axis=0), critical
 
 
-def summarize(out, data, draws=20000, *, metrics=METRICS, primary_metrics=PRIMARY):
+def summarize(out, data, draws=20000, *, metrics=METRICS, primary_metrics=PRIMARY,
+              primary_patterns=PATTERNS):
     labels = [(p, k) for p in (*PATTERNS, 'pulse_minus_step') for k in metrics]
-    primary = np.array([p in PATTERNS and k in primary_metrics for p, k in labels])
+    primary = np.array([p in primary_patterns and k in primary_metrics for p, k in labels])
     values = contrasts(data).reshape(len(data), -1)
     se, (lo, hi), critical = bootstrap(values, primary, draws)
     quarters = [block.mean(0) for block in np.array_split(values, 4)]

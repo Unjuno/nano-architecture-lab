@@ -7700,6 +7700,48 @@ H 側比率を0.93922から0.96124へ上げる。それ以外は129を維持す�
 件数を保ち無作為に選ぶ対照を上回るか調べる。判定不一致が少ない持続変化と、
 下降方向の中でも判定が分かれる一時変化を区別する。
 
+## 142　ゲートは変化方向を超える選択効果を持つか
+
+[140の方式](gate_endpoint.py)を固定し、[新しい4,096シード](direction_control.csv)
+（197800〜201895）で急な群の混合比の選択を比較する。ゲートが弱ければ H のみ、
+強ければ H 側比率0.91720を使う。生成時の変化方向は対照と内訳の集計だけに使う。
+
+- 方向対照は隣接キーのコサイン類似度が0.98から0.93へ下がる場合は H のみ、
+  0.93から0.98へ上がる場合は比率0.91720を使う。一時変化は最初の方向で分ける。
+- 方向内の無作為対照は同じシード・変化型・方向の急な群で両判定の件数を保つ。
+  各方式の誤差を割当確率で重み付けし、期待誤差を計算する。
+- さらに経過時点まで揃える場合と、方向を混ぜた140の無作為対照も調べる。
+
+141の持続変化では判定の違いが7系列しかなかったため、60件の一時変化で
+方向対照と方向内の無作為対照に対する同時95%区間の上端がともに負なら支持する。
+持続変化は記述に留める。非発動を含め、シード単位の対応付き復元抽出20,000回で
+区間を求めた。判定や混合比は再学習しない。
+
+|ゲート − 対照（×10⁻⁹）|変化|平均|個別95%区間|同時95%区間|
+|---|---|---:|---:|---:|
+|方向のみ|一時|+0.000010|[−0.025695, +0.025802]|[−0.029176, +0.029195]|
+|方向内で無作為|一時|−0.007086|[−0.016240, +0.001438]|[−0.017124, +0.002952]|
+|方向のみ|持続|−0.000310|[−0.001146, +0.000343]|対象外|
+|方向内で無作為|持続|−0.000076|[−0.000297, +0.000122]|対象外|
+
+両主比較の同時区間がゼロを含み、方向を超える選択効果は確認できなかった。
+両方式の同等性も示していない。
+
+|変化|急な群|下降方向での不一致|上昇方向での不一致|方向内で両判定が混在する系列数|時点も揃えた場合|
+|---|---:|---:|---:|---:|---:|
+|持続|13,047|8／7,107|0／5,940|34|4|
+|一時|13,910|1,166／8,063|0／5,847|934|622|
+
+両判定が混在する系列数は割り当てが変わり得る層に属する全系列を数えた。
+同一層の全件が同じ判定なら無作為化しても差が生じない。特に持続では比較できる
+系列が少ない。一時変化で方向と時点を揃えた対照との差は−0.007042
+[−0.014766, +0.000079]、方向を混ぜた対照との差は−0.033137
+[−0.079045, +0.012870]（×10⁻⁹、個別95%区間）。方向内の差はすべて下降側で生じた。
+
+次は生成時の方向を使わずに、隣接キーの内積の前半と後半の平均差の符号で
+混合比を選ぶ。一時変化では後半の短い変化が平均で薄まる可能性がある。
+独立標本で140と方向対照の双方に対する誤差差と判定不一致を変化型別に測る。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -7944,6 +7986,7 @@ OPENBLAS_NUM_THREADS=1 python full_gate_direction.py phase_levels.csv block_leve
 OPENBLAS_NUM_THREADS=1 python weak_gate_raise.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > weak_gate_raise.csv
 OPENBLAS_NUM_THREADS=1 python gate_endpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > gate_endpoint.csv
 OPENBLAS_NUM_THREADS=1 python replicate_endpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > replicate_endpoint.csv
+OPENBLAS_NUM_THREADS=1 python direction_control.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > direction_control.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
