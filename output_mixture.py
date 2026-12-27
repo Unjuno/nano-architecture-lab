@@ -17,7 +17,7 @@ METRICS = (*PRIMARY, *FIELDS, 'vs_low', 'vs_random', 'vs_high_free', 'vs_high_cl
            'shared_slope', 'split_slope_free', 'split_slope_clipped')
 
 
-def moments(pred, curvature, *terms, scale, high):
+def block_terms(pred, curvature, *terms, scale, high):
     """Sufficient statistics for any mixture of the two bounded outputs."""
     low = BOOST*scale
     if not np.isfinite(high) or high <= low:
@@ -30,6 +30,12 @@ def moments(pred, curvature, *terms, scale, high):
     clipped = raw != bounded
     delta = w*(right-left)*((2*u+left+right)*a-2*b)
     gain = w*a*(right-left)**2/4
+    return top, clipped, delta, gain
+
+
+def moments(pred, curvature, *terms, scale, high):
+    top, clipped, delta, gain = block_terms(pred, curvature, *terms, scale=scale, high=high)
+    w = terms[0]
     # Partition blocks before summing. A single trajectory can contain both kinds.
     parts = [top*(x*mask).sum(-1) for x in (delta, gain) for mask in (~clipped, clipped)]
     has_clip = top & (clipped & (w > 0)).any(-1)
