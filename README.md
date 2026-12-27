@@ -8712,6 +8712,35 @@ tL + t²Q とすると、並べ替え後の期待値は幅の平均 × L ＋ 幅
 決め方を固定し、無作為配分との誤差差の95%区間上端が負なら支持とする。
 各指標単独との誤差差も記録する。
 
+## 176　ゲート強度とキー変化の順位を足すと誤差が減るか
+
+[独立評価](joint_rank.csv)は409600〜417791の8,192シード。175と同じ一時下降の
+急な群でH側の非クリップ部分の B = Σ(wa) が正の行を選び、171の引き下げ幅の集合を
+維持した。全区間の出力ゲート二乗平均と隣接キー内積の変化（後半平均 − 前半平均）を
+それぞれシード内で昇順に順位付けし、同順位には平均順位を与えた。順位の和が小さい
+行から大きな幅を割り当て、和が同じ行ではその順位帯の幅の全順列で誤差を平均した。
+
+[共通の193シード](joint_rank_pairs.csv)に強群774行、弱群852行があった。
+各行の誤差変化を W = Σw で割ってシード内で平均し、共通シードを20,000回復元抽出した。
+合計順位 − 無作為の平均差の95%区間上端が負なら支持とした。各行に全幅を直接適用し、
+4方式のシード別期待値と主区間を検算した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|合計順位 − 無作為|−0.583|[−10.957, +10.267]|
+|一次項の差|−0.572|[−10.961, +10.274]|
+|二次項の差|−0.011|[−0.038, +0.016]|
+|合計順位 − ゲート逆順|−0.069|[−5.059, +4.784]|
+|合計順位 − キー変化順|−0.103|[−6.078, +6.042]|
+
+無作為配分、各指標単独のいずれに対しても改善は確認できなかった。共通シードは
+全体の約2.4%で、比較は全区間の情報を使う等重みの順位和に限られる。幅の並べ替え
+自体にどの程度の改善余地があるかは、この比較からは分からない。
+
+次は独立した8,192シードで対象行と幅の決め方を維持し、各行と各幅の誤差を費用とする
+最小費用割当で改善余地を測る。最適割当 − 無作為の平均差の95%区間上端が負になるかを
+判定し、合計順位と最適割当の差も記録する。正解を使うため、推論時の性能とは区別する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8989,6 +9018,7 @@ OPENBLAS_NUM_THREADS=1 python rank_shuffle.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python reverse_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv reverse_rank_pairs.csv < tail_scale.csv > reverse_rank.csv
 OPENBLAS_NUM_THREADS=1 python prefix_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv prefix_rank_pairs.csv < tail_scale.csv > prefix_rank.csv
 OPENBLAS_NUM_THREADS=1 python key_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv key_rank_pairs.csv < tail_scale.csv > key_rank.csv
+OPENBLAS_NUM_THREADS=1 python joint_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv joint_rank_pairs.csv < tail_scale.csv > joint_rank.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
