@@ -8530,6 +8530,37 @@ p = k/n なので、全行を変更したときの平均差に p を掛ければ
 中点に設定する。幅の総和を維持したまま、この中間配分が両端の規則より
 誤差を減らすか、2比較の同時95%区間の上端がともに負になるかで検証する。
 
+## 170　集中配分と均等配分の中点は両方式より誤差を減らすか
+
+[独立評価](midpoint_budget.csv)は359200〜367391の8,192シード。169と同じ一時下降の
+急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を選んだ。シード内の強群の
+割合を p とし、H比率を1から約0.9172に下げる幅を1単位とした。中間配分では
+強群を (1+p)/2 単位、弱群を p/2 単位だけ下げる。全対象行の引き下げ幅の総和は
+強群だけを1単位下げる集中配分、全行を p 単位下げる均等配分と一致する。
+
+[共通の194シード](midpoint_budget_pairs.csv)で強群754行、弱群941行を観測した。
+誤差変化を各行で W = Σw で割り、シード内の全対象行で平均した。共通シードを
+等確率で20,000回復元抽出し、各回で2つの平均差の元の推定値からの絶対偏差の
+最大値を求めた。その95パーセンタイルを共通の半幅とし、同時95%区間の上端が
+ともに負なら支持とした。全方式の出力を直接混合して誤差と区間を検算した。
+
+|比較|平均差|同時95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|中間 − 集中|+6.642|[−5.406, +18.690]|
+|中間 − 均等|−6.848|[−18.896, +5.200]|
+
+主仮説は支持されなかった。全行H比率1に対する平均誤差差は集中 −34.604、
+中間 −27.962、均等 −21.114（×10⁻⁹）。中間配分は両端の誤差の単純平均を
+0.103 ×10⁻⁹だけ下回った。これは二乗誤差の凸性によるもので、両端のうち
+良い方を上回る保証はない。共通シードは全体の約2.4%に限られる。
+
+中間配分は強群と弱群の中では一律で、ゲートの連続値を使わない。次は独立した
+8,192シードで、各シード内の出力ゲート二乗平均の上位 k 行を選ぶ集中配分と、
+順位を滑らかに反映する配分を比較する。k は従来の強群の行数とする。行数 n、
+昇順の平均順位 R（1始まり）に対し p + min(p, 1−p) × (2R−n−1)/(n−1) 単位を
+下げると総和は k になる。順位配分 − 集中配分の平均差の95%区間上端が負に
+なるかを主判定とする。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8801,6 +8832,7 @@ OPENBLAS_NUM_THREADS=1 python absolute_output_loss.py phase_levels.csv block_lev
 OPENBLAS_NUM_THREADS=1 python output_improvement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv improvement_pairs.csv < tail_scale.csv > output_improvement.csv
 OPENBLAS_NUM_THREADS=1 python gate_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv gate_budget_pairs.csv < tail_scale.csv > gate_budget.csv
 OPENBLAS_NUM_THREADS=1 python uniform_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv uniform_budget_pairs.csv < tail_scale.csv > uniform_budget.csv
+OPENBLAS_NUM_THREADS=1 python midpoint_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_budget_pairs.csv < tail_scale.csv > midpoint_budget.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
