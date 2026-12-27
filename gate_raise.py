@@ -16,7 +16,7 @@ METRICS = (*PRIMARY, 'vs_all_up', 'vs_shuffle', 'vs_down', 'two_way_vs_129',
            'neither_loss', 'benefit', 'cost', 'down_vs_129', 'curvature_cost')
 
 
-def compare(dest, terms, scale, high, policy, thresholds):
+def effects(dest, terms, scale, high, policy, thresholds):
     cutoff, shared, ratios = policy
     r = ratios[1]
     step = (r-shared)/2
@@ -28,15 +28,20 @@ def compare(dest, terms, scale, high, policy, thresholds):
     _, steep, _, _, d, g = routes(*args, scale=scale, high=high, cutoff=cutoff)
     whole = gates[0] > thresholds[0]
     early = gates[1] <= thresholds[1]
-    both = whole & early
-    only_full = whole & ~early
-    only_first = ~whole & early
-    neither = ~whole & ~early
     # At a fixed ratio r the loss is exactly quadratic in the step.
     slope = d.sum(-1)+4*(2*r-1)*g.sum(-1)
     curve = 4*step**2*g.sum(-1)
     up = steep*(step*slope+curve)
     down = steep*(-step*slope+curve)
+    return steep, whole, early, up, down, curve
+
+
+def compare(dest, terms, scale, high, policy, thresholds):
+    steep, whole, early, up, down, curve = effects(dest, terms, scale, high, policy, thresholds)
+    both = whole & early
+    only_full = whole & ~early
+    only_first = ~whole & early
+    neither = ~whole & ~early
     count = steep.mean(0)
     rate = selection_rate(dest, count, ~both)
     chosen = up*~both
