@@ -76,7 +76,7 @@ def experiment(out, records, scale, *, high, policy, fit_out, test=TEST,
     evaluate_records(out, records[cut+1:], scale, high, policy, threshold, test, evaluate, metrics)
 
 
-def evaluate_records(out, records, scale, high, policy, threshold, test, evaluate, metrics):
+def evaluate_records(out, records, scale, high, policy, threshold, test, evaluate, metrics, *, primary=PRIMARY):
     if sum(n for n, _ in records) != len(test):
         raise ValueError('incomplete evaluation sample')
     data = np.zeros((len(test), len(PATTERNS), len(metrics)))
@@ -87,7 +87,7 @@ def evaluate_records(out, records, scale, high, policy, threshold, test, evaluat
             values = evaluate(dest, terms, scale, high, policy, threshold)
             np.add.at(data[start:start+n], (dest[:, 0], dest[:, 2]), values)
         start += n
-    summarize(out, data/(COUNT*len(RHOS)*len(AGES)), metrics=metrics, primary_metrics=PRIMARY)
+    summarize(out, data/(COUNT*len(RHOS)*len(AGES)), metrics=metrics, primary_metrics=primary)
 
 
 if __name__ == '__main__':
