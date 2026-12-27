@@ -7325,6 +7325,44 @@ L からの誤差増分 rD − 4r(1−r)G を最小にするため、r = 0.5 −
 学習する。独立標本で両変化とも129と131を上回るか、全期間を使う132から
 判定がどれだけ変わるか調べる。
 
+## 133　前半のゲートだけで調整対象を選べるか
+
+補正対象671時点を前半335時点と後半336時点に分けた。132と同じ学習用
+1,024シード（153800〜154823）の急な群7,351系列で、補正前の出力ゲートの
+平均二乗の[中央値](prefix_threshold.csv)を求めた。全期間4.46761×10⁻⁵、
+前半1.69529×10⁻⁶、後半8.44031×10⁻⁵。全期間の値は132と一致した。
+急な群で前半の中央値を超えた系列だけ H 側の比率を0.9392から0.9172に下げる。
+ゲート統計の範囲だけを変え、傾き判定は従来通りなので逐次処理の検証ではない。
+
+[独立評価](prefix_gate.csv)は159100〜163195の4,096シード。持続変化と60件の
+一時変化で129と131に対する誤差差の個別95%区間上端が4つとも負なら支持する。
+132と同じく境界を固定し、非発動を含め、シード単位の対応付き復元抽出20,000回で
+個別区間と4比較の同時区間を求めた。
+
+|前半 − 対照（×10⁻⁹）|変化|平均|個別95%区間|同時95%区間|
+|---|---|---:|---:|---:|
+|129|持続|+0.01768|[+0.00170, +0.03385]|[−0.00220, +0.03757]|
+|129|一時|+0.02433|[+0.00384, +0.04507]|[−0.00117, +0.04984]|
+|131|持続|+0.04472|[−0.00263, +0.09422]|[−0.01563, +0.10506]|
+|131|一時|+0.01285|[−0.02423, +0.05102]|[−0.03382, +0.05952]|
+
+全比較の平均が正で、改善仮説は支持されなかった。129への悪化は個別区間で
+両変化とも確認できたが、同時区間はゼロを含む。
+
+|変化|急な群|前半で選択|全期間で選択|前半と全期間の不一致|後半と全期間の不一致|
+|---|---:|---:|---:|---:|---:|
+|持続|13,671|6,252|6,365|12,603（92.2%）|1|
+|一時|14,341|8,080|7,454|13,076（91.2%）|0|
+
+前半と全期間でともに選ばれたのは持続7系列、一時1,229系列。全期間から前半に
+切り替えた誤差差は持続+0.06541 [+0.01837, +0.11593]、一時+0.03519
+[−0.00477, +0.07727]（×10⁻⁹、個別95%区間）。新たに選んだ系列と外した系列の
+寄与は持続+0.01748と+0.04793、一時+0.02300と+0.01220だった。
+後半の選択は全期間とほぼ一致したが、この一致だけで誤差の同等性は示せない。
+
+次は前半の中央値以下を選ぶ逆判定を固定し、新しい標本で129と131の双方を
+両変化で上回るか検証する。132と判定が異なる系列の誤差寄与も分けて測る。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -7560,6 +7598,7 @@ OPENBLAS_NUM_THREADS=1 python slope_mixture.py phase_levels.csv block_levels.csv
 OPENBLAS_NUM_THREADS=1 python shrink_slope.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > shrink_slope.csv
 OPENBLAS_NUM_THREADS=1 python steep_only.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > steep_only.csv
 OPENBLAS_NUM_THREADS=1 python gate_shrink.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv gate_threshold.csv < tail_scale.csv > gate_shrink.csv
+OPENBLAS_NUM_THREADS=1 python prefix_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > prefix_gate.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

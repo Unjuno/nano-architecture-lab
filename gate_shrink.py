@@ -16,7 +16,7 @@ METRICS = (*PRIMARY, 'active', 'top', 'steep', 'selected', 'vs_reverse', 'vs_shu
            'benefit', 'cost', 'gate_sum', 'ties')
 
 
-def train(out, records, scale, cutoff):
+def calibration(records, scale, cutoff, *, window=None):
     if sum(n for n, _ in records) != len(TRAIN):
         raise ValueError('incomplete calibration sample')
     scores = []
@@ -24,14 +24,20 @@ def train(out, records, scale, cutoff):
         if record is None:
             continue
         p, c, *_, gate = record[1]
+        if window is not None:
+            gate = gate[window]
         steep = (fixed_gain(p, c, scale) == scale) & (-(p+2*scale*c) > cutoff)
         scores.extend(np.broadcast_to(gate, p.shape)[steep])
     if not scores or not np.isfinite(scores).all() or np.ptp(scores) == 0:
         raise ValueError('need variation in mean squared gate')
-    q = np.quantile(scores, [0., .25, .5, .75, 1.])
+    return len(scores), np.quantile(scores, [0., .25, .5, .75, 1.])
+
+
+def train(out, records, scale, cutoff):
+    count, q = calibration(records, scale, cutoff)
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['seeds', 'steep', 'minimum', 'q25', 'median', 'q75', 'maximum'])
-    writer.writerow([len(TRAIN), len(scores), *q])
+    writer.writerow([len(TRAIN), count, *q])
     return q[2]
 
 
@@ -56,21 +62,22 @@ def compare(dest, terms, scale, high, policy, threshold):
                      (gate == threshold)*steep], axis=-1)
 
 
-def experiment(out, records, scale, *, high, policy, fit_out):
+def experiment(out, records, scale, *, high, policy, fit_out, test=TEST,
+               calibrate=train, evaluate=compare, metrics=METRICS):
     ends = np.cumsum([n for n, _ in records])
     cut, = np.flatnonzero(ends == len(TRAIN))
-    if ends[-1] != len(TRAIN)+len(TEST):
+    if ends[-1] != len(TRAIN)+len(test):
         raise ValueError('incomplete evaluation sample')
-    threshold = train(fit_out, records[:cut+1], scale, policy[0])
-    data = np.zeros((len(TEST), len(PATTERNS), len(METRICS)))
+    threshold = calibrate(fit_out, records[:cut+1], scale, policy[0])
+    data = np.zeros((len(test), len(PATTERNS), len(metrics)))
     start = 0
     for n, record in records[cut+1:]:
         if record is not None:
             dest, terms = record
-            values = compare(dest, terms, scale, high, policy, threshold)
+            values = evaluate(dest, terms, scale, high, policy, threshold)
             np.add.at(data[start:start+n], (dest[:, 0], dest[:, 2]), values)
         start += n
-    summarize(out, data/(COUNT*len(RHOS)*len(AGES)), metrics=METRICS, primary_metrics=PRIMARY)
+    summarize(out, data/(COUNT*len(RHOS)*len(AGES)), metrics=metrics, primary_metrics=PRIMARY)
 
 
 if __name__ == '__main__':
