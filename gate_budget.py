@@ -25,18 +25,18 @@ def policies(data):
     return np.column_stack([gap.sum(1), gate.sum(1), random.sum(1), gap])
 
 
-def report(out, pairs_out, data, seeds):
+def report(out, pairs_out, data, seeds, *, evaluate=policies, metrics=METRICS):
     common = (data[:, :, 2] > 0).all(1)
     if common.sum() < 2:
         raise ValueError('need at least two common seeds')
     selected = data[common]
-    values = policies(selected)
+    values = evaluate(selected)
     writer = csv.writer(pairs_out, lineterminator='\n')
-    writer.writerow(['seed', 'selected_rows', 'other_rows', *METRICS])
+    writer.writerow(['seed', 'selected_rows', 'other_rows', *metrics])
     for seed, counts, row in zip(np.asarray(seeds)[common], selected[:, :, 2], values, strict=True):
         writer.writerow([seed, *counts.astype(int), *row])
     rng = np.random.default_rng(168)
-    draws = np.empty((20000, len(METRICS)))
+    draws = np.empty((20000, len(metrics)))
     for i in range(0, len(draws), 200):
         ids = rng.integers(len(values), size=(200, len(values)))
         draws[i:i+200] = values[ids].mean(1)
@@ -44,7 +44,7 @@ def report(out, pairs_out, data, seeds):
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['metric', 'seeds', 'common', 'selected_rows', 'other_rows',
                      'mean', 'lower', 'upper'])
-    for j, name in enumerate(METRICS):
+    for j, name in enumerate(metrics):
         writer.writerow([name, len(data), len(values), *selected[:, :, 2].sum(0).astype(int),
                          values[:, j].mean(), lo[j], hi[j]])
 
