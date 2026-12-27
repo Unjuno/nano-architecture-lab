@@ -9167,6 +9167,37 @@ linear_sum_assignment で3方式のシード別期待値、幅の種類が複数
 誤差増加を追試し、全共通シードで均等化後 − 見送り後の平均差の95%区間下端が
 正なら支持とする。一次項と二次項の差、配分が変わったシード数も記録する。
 
+## 191　正の幅を均等化すると誤差が増えるという観測は再現するか
+
+[独立追試](equal_retained_replication.csv)は535600〜543791の8,192シード。
+190と評価コードを共有し、評価シードと復元抽出の乱数シードを変更した。一時下降の
+急な群でH側の非クリップ部分の B = Σ(wa) が正の行を選び、187の見送り後に
+正の幅が残った行だけにその平均幅を与えた。ゼロの行と総量は固定した。
+
+[共通の196シード](equal_retained_replication_pairs.csv)に強群791行、弱群878行があった。
+各行の誤差変化を非クリップ部分の重みの和 W で割ってシード内で平均した。
+追試の共通シードだけを20,000回復元抽出し、均等化後 − 見送り後の平均差の95%区間
+下端が正なら誤差増加を支持とした。SciPy の linear_sum_assignment と出力の直接混合で
+3方式のシード別誤差と主区間を検算し、半分の幅での誤差も使って一次項と二次項を照合した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|均等化後 − 見送り後|−1.333|[−4.353, +1.581]|
+|一次項の差|−1.295|[−4.312, +1.619]|
+|二次項の差|−0.038|[−0.058, −0.022]|
+|均等化後 − 正の幅だけの並べ替え|−0.020|[−0.029, −0.013]|
+|均等化後 − 全行H比率1|−16.364|[−46.486, +9.798]|
+
+190で観測した誤差増加は再現しなかった。二次項の減少は前回と同程度だったが、
+一次項の差の点推定が正から負に変わり、主区間はゼロを含んだ。均等化による改善も
+確認できない。正の幅が残ったのは127シードの483行で、実際に配分が変わったのは
+94シードだった。残り102シードでは主比較の差が必ずゼロになる。
+
+次は独立した8,192シードで187の見送り後に正の幅が残った行を対象に、総量を保って
+各幅を [0, 1] で連続的に選び、185の予測二次費用の和を最小化する。元がゼロの行は
+固定し、正の幅をゼロにすることは許す。全共通シードで連続最適化後 − 見送り後の
+平均誤差差の95%区間上端が負なら支持とし、均等化との差とゼロに変わった行数も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9459,6 +9490,7 @@ OPENBLAS_NUM_THREADS=1 python skip_assignment.py phase_levels.csv block_levels.c
 OPENBLAS_NUM_THREADS=1 python skip_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv skip_shuffle_pairs.csv < tail_scale.csv > skip_shuffle.csv
 OPENBLAS_NUM_THREADS=1 python positive_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv positive_shuffle_pairs.csv < tail_scale.csv > positive_shuffle.csv
 OPENBLAS_NUM_THREADS=1 python equal_retained.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv equal_retained_pairs.csv < tail_scale.csv > equal_retained.csv
+OPENBLAS_NUM_THREADS=1 python equal_retained_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv equal_retained_replication_pairs.csv < tail_scale.csv > equal_retained_replication.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py

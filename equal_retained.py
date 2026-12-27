@@ -32,17 +32,18 @@ def policies(values, threshold, linear, quadratic):
             first, second, distinct, count)
 
 
-def experiment(out, records, scale, *, high, policy, thresholds, pairs_out):
-    if sum(n for n, _ in records) != len(TEST):
+def experiment(out, records, scale, *, high, policy, thresholds, pairs_out,
+               seeds=TEST, rng_seed=190):
+    if len(seeds) != 8192 or sum(n for n, _ in records) != len(seeds):
         raise ValueError('expected exactly 8192 evaluation seeds')
     step = 1-(policy[1]+policy[2][1])/2
     score_fn = partial(scores, scale=scale, high=high, step=step)
-    rows = list(observations(records, scale, high, policy, thresholds, TEST,
+    rows = list(observations(records, scale, high, policy, thresholds, seeds,
                              evaluate=policies, score_fn=score_fn, include_draw=True))
-    report(out, pairs_out, rows, len(TEST), METRICS, 190)
+    report(out, pairs_out, rows, len(seeds), METRICS, rng_seed)
 
 
-if __name__ == '__main__':
+def main(seeds, rng_seed):
     with open(sys.argv[4]) as stream:
         high = read_high(stream)
     with open(sys.argv[5]) as stream:
@@ -51,5 +52,9 @@ if __name__ == '__main__':
         thresholds = read_thresholds(stream)
     with open(sys.argv[7], 'w', newline='') as pairs_out:
         reporter = partial(experiment, high=high, policy=policy, thresholds=thresholds,
-                           pairs_out=pairs_out)
-        run(TEST, reporter, batch_size=BLOCK, evaluator=simulate)
+                           pairs_out=pairs_out, seeds=seeds, rng_seed=rng_seed)
+        run(seeds, reporter, batch_size=BLOCK, evaluator=simulate)
+
+
+if __name__ == '__main__':
+    main(TEST, 190)
