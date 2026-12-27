@@ -12,7 +12,7 @@ TEST = range(317200, 325392)
 TERMS = ('total', 'linear', 'quadratic')
 
 
-def collect(records, scale, high, policy, thresholds):
+def collect(records, scale, high, policy, thresholds, *, transform=None):
     step = 1-(policy[1]+policy[2][1])/2
     data = np.zeros((sum(n for n, _ in records), 2, 3))
     start = 0
@@ -30,13 +30,15 @@ def collect(records, scale, high, policy, thresholds):
             valid = mass > 0
             values = [np.divide(term, weight, out=np.zeros_like(term), where=valid)
                       for term in (linear, quadratic)]
+            if transform is not None:
+                values = transform(*values)
             pairs = np.column_stack([term.sum(0) for term in (*values, valid)])
             np.add.at(data[start:start+n], (dest[keep, 0], group[keep]), pairs[keep])
         start += n
     return data
 
 
-def report(out, pairs_out, data, seeds):
+def report(out, pairs_out, data, seeds, *, terms=TERMS):
     common = (data[:, :, 2] > 0).all(1)
     if common.sum() < 2:
         raise ValueError('need at least two common seeds')
@@ -45,8 +47,8 @@ def report(out, pairs_out, data, seeds):
     means = np.concatenate([parts.sum(-1, keepdims=True), parts], axis=-1)
     gaps = means[:, 0]-means[:, 1]
     writer = csv.writer(pairs_out, lineterminator='\n')
-    writer.writerow(['seed', 'strong_rows', 'weak_rows', 'strong_total', 'weak_total',
-                     'total_gap', 'linear_gap', 'quadratic_gap'])
+    writer.writerow(['seed', 'strong_rows', 'weak_rows', 'strong_'+terms[0], 'weak_'+terms[0],
+                     *(name+'_gap' for name in terms)])
     for seed, count, pair, gap in zip(np.asarray(seeds)[common], counts, means, gaps, strict=True):
         writer.writerow([seed, *count.astype(int), *pair[:, 0], *gap])
     rng = np.random.default_rng(165)
@@ -57,7 +59,7 @@ def report(out, pairs_out, data, seeds):
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['term', 'seeds', 'common', 'strong_rows', 'weak_rows', 'strong', 'weak',
                      'gap', 'lower', 'upper'])
-    for j, name in enumerate(TERMS):
+    for j, name in enumerate(terms):
         writer.writerow([name, len(data), len(gaps), *counts.sum(0).astype(int),
                          *means[:, :, j].mean(0), gaps[:, j].mean(), lo[j], hi[j]])
 

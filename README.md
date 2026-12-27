@@ -8412,6 +8412,35 @@ w(ay² − 2by) とすると、一次項は Σ2w(ay−b)h / W、二次項は Σw
 同じ条件を使い、各行の正規化誤差差の絶対値を群別に平均する。共通シードで
 強群 − 弱群の平均の95%区間下端が正になるかを検証し、変化の大きさを調べる。
 
+## 166　H比率を下げたときの誤差変化の絶対値は強群で大きいか
+
+[独立評価](absolute_output_loss.csv)は325600〜333791の8,192シード。165と同じ
+一時下降の急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を対象とした。
+H比率を1から約0.9172へ下げたときの誤差差（変更後 − 変更前）を各行で
+W = Σw で割った値を D とする。一次項と二次項を足してから、行ごとに
+悪化分 max(D, 0) と改善分 max(−D, 0) に分けた。両者の和が |D| となる。
+各部分は反対方向の変化をゼロとして、対象行すべてで平均した。
+
+[共通の187シード](absolute_loss_pairs.csv)で強群706行、弱群859行を観測した。
+各シードで群別の平均を求め、強群から弱群を引いた。共通シードを等確率で
+20,000回復元抽出し、|D| の平均差の95%区間下端が正なら支持とした。
+全バッチで変更前後の誤差から両部分を直接検算し、シード別の平均から主区間も照合した。
+
+|指標|強群|弱群|強 − 弱|群間差の95%区間（すべて×10⁻⁹）|
+|---|---:|---:|---:|---:|
+|絶対値|637.718|559.892|+77.826|[−7.426, +162.016]|
+|悪化分|350.171|346.786|+3.384|[−66.593, +78.416]|
+|改善分|287.547|213.105|+74.442|[+5.959, +139.433]|
+
+絶対値の平均は強群で約14%大きかったが、主仮説は支持されなかった。
+改善分の差は正だったものの、副次評価の区間は多重比較を調整していない。
+改善分だけから比率変更で全体の誤差が下がるとは判断できない。
+また、対象は両群を観測できた約2.3%のシードに限られる。
+
+次は独立した8,192シードで、改善分 max(−D, 0) を主指標とする。
+同じ共通シード内で強群 − 弱群の平均の95%区間下端が正になるかを検証する。
+改善した行の割合と、改善した行に限った改善量も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8679,6 +8708,7 @@ OPENBLAS_NUM_THREADS=1 python paired_sign.py phase_levels.csv block_levels.csv g
 OPENBLAS_NUM_THREADS=1 python row_wins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv row_win_pairs.csv < tail_scale.csv > row_wins.csv
 OPENBLAS_NUM_THREADS=1 python win_contrast.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv win_contrast_pairs.csv < tail_scale.csv > win_contrast.csv
 OPENBLAS_NUM_THREADS=1 python paired_output_loss.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv output_loss_pairs.csv < tail_scale.csv > paired_output_loss.csv
+OPENBLAS_NUM_THREADS=1 python absolute_output_loss.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv absolute_loss_pairs.csv < tail_scale.csv > absolute_output_loss.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
