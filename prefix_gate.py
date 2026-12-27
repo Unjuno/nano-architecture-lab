@@ -27,12 +27,15 @@ def train(out, records, scale, cutoff):
     return np.array(thresholds)
 
 
-def compare(dest, terms, scale, high, policy, thresholds):
+def compare(dest, terms, scale, high, policy, thresholds, *, select_low=False):
     *args, gates = terms
     if gates.shape != (3, len(dest)) or not np.isfinite(gates).all():
         raise ValueError('expected three finite gate statistics per pair')
     whole, first, second = gates > thresholds[:, None]
-    base = full.compare(dest, (*args, gates[1]), scale, high, policy, thresholds[1])
+    if select_low:
+        first = ~first
+    base = full.compare(dest, (*args, gates[1]), scale, high, policy, thresholds[1],
+                        select_low=select_low)
     fields = dict(zip(full.METRICS, base.T, strict=True))
     steep = fields['steep']
     delta = fields['vs_129']-fields['vs_131']

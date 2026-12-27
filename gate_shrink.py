@@ -41,7 +41,7 @@ def train(out, records, scale, cutoff):
     return q[2]
 
 
-def compare(dest, terms, scale, high, policy, threshold):
+def compare(dest, terms, scale, high, policy, threshold, *, select_low=False):
     *args, gate = terms
     if gate.shape != (len(dest),) or not np.isfinite(gate).all():
         raise ValueError('expected one finite gate statistic per pair')
@@ -49,7 +49,7 @@ def compare(dest, terms, scale, high, policy, threshold):
     values = steep_compare(*args, scale=scale, high=high, policy=policy)
     fields = dict(zip(FIELDS, values.T, strict=True))
     delta, steep = fields['vs_129'], fields['steep']
-    selected = gate > threshold
+    selected = gate <= threshold if select_low else gate > threshold
     # Permute the gate decision among steep trajectories within seed and pattern.
     groups = dest[:, 0]*len(PATTERNS)+dest[:, 2]
     n = np.bincount(groups, weights=steep)
@@ -69,9 +69,15 @@ def experiment(out, records, scale, *, high, policy, fit_out, test=TEST,
     if ends[-1] != len(TRAIN)+len(test):
         raise ValueError('incomplete evaluation sample')
     threshold = calibrate(fit_out, records[:cut+1], scale, policy[0])
+    evaluate_records(out, records[cut+1:], scale, high, policy, threshold, test, evaluate, metrics)
+
+
+def evaluate_records(out, records, scale, high, policy, threshold, test, evaluate, metrics):
+    if sum(n for n, _ in records) != len(test):
+        raise ValueError('incomplete evaluation sample')
     data = np.zeros((len(test), len(PATTERNS), len(metrics)))
     start = 0
-    for n, record in records[cut+1:]:
+    for n, record in records:
         if record is not None:
             dest, terms = record
             values = evaluate(dest, terms, scale, high, policy, threshold)
