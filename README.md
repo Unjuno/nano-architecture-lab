@@ -8955,6 +8955,35 @@ p + 2 × high × c からH側でクリップされた部分の寄与を引いた
 追試単独で限定後 − 無作為の平均誤差差の95%区間上端が負になるかを主判定とし、
 182および全行H比率1との差も記録する。
 
+## 184　非クリップ部分の予測勾配順は無作為配分より誤差を減らすか
+
+[独立追試](free_gradient_replication.csv)は476800〜484991の8,192シード。
+183の副次比較を今回の主判定とした。一時下降の急な群でH側の非クリップ部分の
+B = Σ(wa) が正の行を選び、171の幅の集合を保った。183と同じく非クリップ部分の
+予測勾配をその重みの和 W で割り、大きい行から大きな幅を割り当てた。同順位内では
+その順位帯、無作為配分では全対象行で幅を一様に並べ替えた期待値を使った。
+
+[共通の196シード](free_gradient_replication_pairs.csv)に強群695行、弱群990行があった。
+誤差変化を行ごとに W で割ってシード内で平均し、追試の共通シードだけを20,000回
+復元抽出した。限定後 − 無作為の平均差の95%区間上端が負なら支持とした。
+非クリップ部分の予測勾配を直接合計して SciPy の rankdata で順位を照合し、
+全幅を各行に直接適用して3方式のシード別期待値と主区間を検算した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|限定後 − 無作為|−10.301|[−26.035, +3.660]|
+|限定後 − 182|−16.890|[−43.590, +3.406]|
+|限定後 − 全行H比率1|+11.016|[−34.861, +57.536]|
+
+183と同じく無作為配分との差の点推定は負だったが、追試単独では改善を確認できなかった。
+182から順位が変わったのは79/196シード。比較対象は全体の約2.4%で、全行H比率1からの
+誤差低減も確認できない。予測勾配順は引き下げ開始点の傾きだけで幅を決めている。
+
+次は独立した8,192シードで対象行と幅を維持し、再帰状態から推定した信号で各行と
+各幅の予測誤差変化を二次項まで計算する。177の最小費用割当をこの予測値に適用し、
+正解は割当に使わない。予測割当 − 184の勾配順の平均誤差差の95%区間上端が負なら
+支持とし、無作為配分との差と正解を使った最適割当との差も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9240,6 +9269,7 @@ OPENBLAS_NUM_THREADS=1 python high_gradient_rank.py phase_levels.csv block_level
 OPENBLAS_NUM_THREADS=1 python high_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv high_gradient_replication_pairs.csv < tail_scale.csv > high_gradient_replication.csv
 OPENBLAS_NUM_THREADS=1 python normalized_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv normalized_gradient_rank_pairs.csv < tail_scale.csv > normalized_gradient_rank.csv
 OPENBLAS_NUM_THREADS=1 python free_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv free_gradient_rank_pairs.csv < tail_scale.csv > free_gradient_rank.csv
+OPENBLAS_NUM_THREADS=1 python free_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv free_gradient_replication_pairs.csv < tail_scale.csv > free_gradient_replication.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
