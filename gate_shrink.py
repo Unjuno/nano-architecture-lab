@@ -50,16 +50,20 @@ def compare(dest, terms, scale, high, policy, threshold, *, select_low=False):
     fields = dict(zip(FIELDS, values.T, strict=True))
     delta, steep = fields['vs_129'], fields['steep']
     selected = gate <= threshold if select_low else gate > threshold
-    # Permute the gate decision among steep trajectories within seed and pattern.
-    groups = dest[:, 0]*len(PATTERNS)+dest[:, 2]
-    n = np.bincount(groups, weights=steep)
-    k = np.bincount(groups, weights=selected*steep)
-    rate = np.divide(k, n, out=np.zeros_like(k), where=n > 0)[groups]
+    rate = selection_rate(dest, steep, selected)
     a = selected*delta
     b = -1.*(~selected)*delta
     return np.stack([a, b, fields['active'], fields['top'], steep, selected*steep, a+b, a-rate*delta,
                      selected*fields['benefit_vs_129'], selected*fields['cost_vs_129'], gate*steep,
                      (gate == threshold)*steep], axis=-1)
+
+
+def selection_rate(dest, steep, selected):
+    # Permute the gate decision among steep trajectories within seed and pattern.
+    groups = dest[:, 0]*len(PATTERNS)+dest[:, 2]
+    n = np.bincount(groups, weights=steep)
+    k = np.bincount(groups, weights=selected*steep)
+    return np.divide(k, n, out=np.zeros_like(k), where=n > 0)[groups]
 
 
 def experiment(out, records, scale, *, high, policy, fit_out, test=TEST,
