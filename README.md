@@ -7914,6 +7914,36 @@ D も4比較とも個別95%区間が負だった。145で区間がゼロを含�
 下降固定の双方を上回るか、独立標本で検証する。刻み幅間で同じ判定差が比例するため、
 主判定は1/8の両変化と2対照の4比較とし、1/16は比例関係の検算に使う。
 
+## 147　個別丸めで同点になったとき、ゲートは両方の固定判定に勝つか
+
+[独立評価](tie_gate.csv)は219300〜223395の4,096シード。145と同じく系列内で
+共通の格子原点を一様積分し、隣接キーの内積を一つずつ丸めてから前後半を比較した。
+同点のときだけ140の判定を使い、急な群で出力ゲートの全区間二乗平均が学習時の
+中央値を超えれば上昇扱い（H比率約0.9172）、それ以外は下降扱い（H比率1）とした。
+非同点の処理は全方式で共通。状態とゲート自体は丸めない。
+各変化で82,080系列が発動し、急な群は持続14,032件、一時14,708件だった。
+
+誤差差はゲート方式から各固定方式を引いた値。非発動も含めてシード単位で対応を保ち、
+20,000回復元抽出した。1/8の4比較すべてで同時95%区間の上端が負なら支持する。
+
+|変化|同点時の対照|1/8の差|同時95%区間|1/16の差（すべて×10⁻⁹）|
+|---|---|---:|---:|---:|
+|持続|上昇固定|−0.06351|[−0.10980, −0.01721]|−0.02117|
+|持続|下降固定|−0.07053|[−0.18537, +0.04431]|−0.02351|
+|一時|上昇固定|−0.06325|[−0.11192, −0.01459]|−0.02108|
+|一時|下降固定|−0.03072|[−0.13388, +0.07243]|−0.01024|
+
+上昇固定には両変化で勝った。下降固定との差は両区間ともゼロを含み、仮説全体は
+支持されなかった。副次評価で同点時に両端の中間比率を使う対照との差は1/8で
+持続−0.06260、一時−0.04341（×10⁻⁹）。この比較は同時区間の対象外。
+
+内積が0.93と0.98の二値なので、刻み幅 h での同点確率は全系列で 1 − 0.05/h。
+固定方式との差は140と各端点との差に同点確率を掛けたものになる。1/16での差が
+1/8の3分の1になることを確認した。これは独立の追試には数えられない。
+次は下降固定との差を生む強ゲート群に絞り、上昇時の利得と下降時の損失を分ける。
+独立標本で持続・一時の双方において、真の上昇時にはH比率を下げると誤差が減り、
+真の下降時には増えるかを4つの同時区間で検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8163,6 +8193,7 @@ OPENBLAS_NUM_THREADS=1 python key_direction.py phase_levels.csv block_levels.csv
 OPENBLAS_NUM_THREADS=1 python rounded_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > rounded_keys.csv
 OPENBLAS_NUM_THREADS=1 python shifted_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > shifted_keys.csv
 OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > paired_origins.csv
+OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > tie_gate.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
