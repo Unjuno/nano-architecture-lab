@@ -7999,6 +7999,34 @@ strong_increase または strong_decrease を変化別に dest[:, 0] ごとに�
 ときの誤差差を、比率1での傾きによる一次項と曲率による二次項に分ける。
 独立標本で1件当たりの二次項が強群で弱群より大きいかを主判定とする。
 
+## 150　一時下降でH比率を下げるとき、曲率の寄与は強群で大きいか
+
+[独立評価](pulse_curvature.csv)は232200〜236295の4,096シード。149と同じ条件で
+H比率を1から r ≈ 0.9172 に下げた。各行の混合後の二乗誤差を L とすると、
+一次項は (r−1)L′(1)、二次項は (r−1)²L″(1)/2 で、和は L(r)−L(1) に一致する。
+両端の出力をクリップしてから線形混合するため、この分解に近似誤差はない。
+全バッチで二次項を 2[L(r)+L(1)−2L((1+r)/2)] からも直接計算し、シード別、
+群別に照合した。強群は296シードの1,230件、弱群は1,314シードの7,022件。
+
+主判定は1件当たりの二次項の差（強 − 弱）の95%区間下端が正となること。
+149と同じシード単位の対応付き復元抽出20,000回で各群の分子と件数を再集計した。
+全項で抽出を揃え、一次項と合計は副次評価とした。
+
+|項|強群|弱群|強 − 弱|群間差の95%区間（すべて×10⁻⁹）|
+|---|---:|---:|---:|---:|
+|二次項|4.559|3.921|+0.637|[−0.037, +1.354]|
+|一次項|103.301|−5.603|+108.904|[−53.961, +276.672]|
+|合計|107.860|−1.682|+109.541|[−53.366, +277.437]|
+
+二次項の群間差はシード順に1,024ずつ分けても +0.326、+0.327、+1.526、+0.451
+（×10⁻⁹）だったが、全体の区間がゼロを含むため仮説は支持されなかった。
+4区分は同じ標本の内訳である。合計の群間差の点推定は主に一次項に由来し、
+曲率だけから比率変更の有利不利は決められない。群分けは観測値に基づくため
+ゲートの因果効果も特定できない。
+
+次は新しい8,192シードに標本数を固定し、同じ二次項の群間差の95%区間下端が
+正になるかを独立に追試する。途中での打ち切りや150の標本との合算は行わない。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8251,6 +8279,7 @@ OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.cs
 OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > tie_gate.csv
 OPENBLAS_NUM_THREADS=1 python strong_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > strong_direction.csv
 OPENBLAS_NUM_THREADS=1 python pulse_groups.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_groups.csv
+OPENBLAS_NUM_THREADS=1 python pulse_curvature.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_curvature.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

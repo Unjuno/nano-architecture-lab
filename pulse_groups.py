@@ -13,9 +13,9 @@ TEST = range(227900, 231996)
 METRICS = ('strong', 'weak', 'strong_minus_weak')
 
 
-def totals(records, scale, high, policy, thresholds):
-    # Last axis holds the loss change and the number of eligible redraws.
-    data = np.zeros((sum(n for n, _ in records), 2, 2))
+def totals(records, scale, high, policy, thresholds, *, with_curve=False):
+    # Last axis holds the loss change and the number of eligible redraws, optionally followed by the quadratic term.
+    data = np.zeros((sum(n for n, _ in records), 2, 3 if with_curve else 2))
     start = 0
     for n, record in records:
         if record is not None:
@@ -30,6 +30,10 @@ def totals(records, scale, high, policy, thresholds):
             factor = 2*(1-ratios[1])/(ratios[1]-shared)
             ceiling = factor*up+factor*(factor-1)*curve*steep
             pairs = np.column_stack([(down-ceiling).sum(0), steep.sum(0)])
+            if with_curve:
+                # curve corresponds to one step. From H=1 to down spans factor+1 steps.
+                quadratic = (factor+1)**2*curve*steep
+                pairs = np.column_stack([pairs, quadratic.sum(0)])
             np.add.at(data[start:start+n], (dest[mask, 0], (~strong[mask]).astype(int)),
                       pairs[mask])
         start += n
@@ -57,16 +61,20 @@ def experiment(out, records, scale, *, high, policy, thresholds):
     data = totals(records, scale, high, policy, thresholds)
     if len(data) != len(TEST):
         raise ValueError('incomplete evaluation sample')
+    report_rows(csv.writer(out, lineterminator='\n'), data)
+
+
+def report_rows(writer, data, *, prefix='', header=True):
     sums = data.sum(0)
     values = estimates(sums)
     lo, hi = bootstrap(data)
-    writer = csv.writer(out, lineterminator='\n')
-    writer.writerow(['metric', 'rows', 'seeds_with_rows', 'mean', 'lower', 'upper',
+    if header:
+        writer.writerow(['metric', 'rows', 'seeds_with_rows', 'mean', 'lower', 'upper',
                      'quarter_1', 'quarter_2', 'quarter_3', 'quarter_4'])
     quarters = estimates(data.reshape(4, -1, 2, 2).sum(1))
     for j, name in enumerate(METRICS):
         counts = [int(sums[j, 1]), np.count_nonzero(data[:, j, 1])] if j < 2 else ['', '']
-        writer.writerow([name, *counts, values[j], lo[j], hi[j], *quarters[:, j]])
+        writer.writerow([prefix+name, *counts, values[j], lo[j], hi[j], *quarters[:, j]])
 
 
 if __name__ == '__main__':
