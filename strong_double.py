@@ -28,7 +28,7 @@ def gate_windows(gate):
     return np.stack([(x**2).mean(-1) for x in (gate, gate[..., :cut], gate[..., cut:])])
 
 
-def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=False, with_gate=False, with_windows=False):
+def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=False, with_gate=False, with_windows=False, with_estimate=False):
     check_bounds(local, gain)
     inputs = variants(corr, codebook)[[MODES.index('early')]]
     gate, power, signal = replay(keys, values)
@@ -47,6 +47,9 @@ def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=
         a = sums(gate[None]**2*power)/LENGTH
         b = sums(gate[None]*signal)/LENGTH
         terms = pred, curvature, weights, local, gain, a, b
+        if with_estimate:
+            predicted_b = sums(gate[None]*dot)/LENGTH
+            return (*terms, gate_windows(gate), predicted_b)
         if with_windows:
             return (*terms, gate_windows(gate))
         return (*terms, (gate**2).mean(-1)) if with_gate else terms
