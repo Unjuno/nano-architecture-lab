@@ -9046,6 +9046,35 @@ H比率1に戻す。余った幅は再配分しない。見送り後 − 186の�
 負なら支持とし、全行H比率1との差と正の幅を見送った行数も記録する。
 総引き下げ量が変わるため、固定幅の並べ替えとは区別する。
 
+## 187　予測上の改善がない引き下げを見送ると誤差が減るか
+
+[独立評価](skip_assignment.csv)は502000〜510191の8,192シード。186と同じ
+一時下降の急な群でH側の非クリップ部分の B = Σ(wa) が正の行を選び、171の幅の集合を
+185の予測費用で最小費用割当した。割当後に予測費用がゼロ以上の行だけH比率1に戻し、
+余った幅は再配分しなかった。もともと幅がゼロの行は見送り件数から除いた。
+
+[共通の200シード](skip_assignment_pairs.csv)に強群726行、弱群983行があった。
+見送り行も含む全対象行で誤差変化を非クリップ部分の重みの和 W で割り、シード内で
+平均した。共通シードを20,000回復元抽出し、見送り後 − 見送り前の平均差の95%区間
+上端が負なら支持とした。全幅を各行に直接適用した費用表と SciPy の
+linear_sum_assignment で両方式の誤差、行数、幅の合計、主区間を検算した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|見送り後 − 見送り前|−14.630|[−43.667, +13.843]|
+|見送り後 − 全行H比率1|−9.585|[−34.418, +15.701]|
+|見送り前 − 全行H比率1|+5.045|[−34.962, +46.475]|
+
+200シード中180シードで見送りが生じた。正の幅を割り当てた1,637行のうち
+1,125行（68.7%）で見送り、幅の総和726のうち442.119（60.9%）を使わなかった。
+見送り前と全行H比率1のいずれに対しても改善は確認できなかった。比較対象は
+全体の約2.4%で、総引き下げ量の減少と行の選び方の影響が混在している。
+
+次は独立した8,192シードで、187の見送り後の幅をゼロも含めてシード内の全対象行で
+一様に並べ替えた期待値と比較する。総量と幅の集合をそろえ、見送り後 − 並べ替えの
+平均誤差差の95%区間上端が負なら支持とする。全行H比率1との差と、見送り後に
+正の幅が残ったシード数も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9334,6 +9363,7 @@ OPENBLAS_NUM_THREADS=1 python free_gradient_rank.py phase_levels.csv block_level
 OPENBLAS_NUM_THREADS=1 python free_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv free_gradient_replication_pairs.csv < tail_scale.csv > free_gradient_replication.csv
 OPENBLAS_NUM_THREADS=1 python predicted_assignment.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv predicted_assignment_pairs.csv < tail_scale.csv > predicted_assignment.csv
 OPENBLAS_NUM_THREADS=1 python assignment_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv assignment_replication_pairs.csv < tail_scale.csv > assignment_replication.csv
+OPENBLAS_NUM_THREADS=1 python skip_assignment.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv skip_assignment_pairs.csv < tail_scale.csv > skip_assignment.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
