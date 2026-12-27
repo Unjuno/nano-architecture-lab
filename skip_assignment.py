@@ -12,7 +12,7 @@ METRICS = ('skip_minus_fixed', 'skip', 'fixed', 'positive_rows', 'skipped_rows',
            'skipped_width', 'assigned_width')
 
 
-def policies(values, threshold, linear, quadratic):
+def allocate(values, threshold):
     gate, _, p, q = values
     widths, _ = fractions(gate, threshold)
     costs = p[:, None]*widths+q[:, None]*widths**2
@@ -20,6 +20,12 @@ def policies(values, threshold, linear, quadratic):
     assigned = widths[selected]
     positive = assigned > 0
     skip = positive & (costs[np.arange(len(widths)), selected] >= 0)
+    return assigned, skip
+
+
+def policies(values, threshold, linear, quadratic):
+    assigned, skip = allocate(values, threshold)
+    positive = assigned > 0
     actual = linear*assigned+quadratic*assigned**2
     fixed = actual.mean()
     reduced = np.where(skip, 0., actual).mean()
