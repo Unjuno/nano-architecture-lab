@@ -7944,6 +7944,36 @@ D も4比較とも個別95%区間が負だった。145で区間がゼロを含�
 独立標本で持続・一時の双方において、真の上昇時にはH比率を下げると誤差が減り、
 真の下降時には増えるかを4つの同時区間で検証する。
 
+## 148　強ゲート群でH比率を下げる効果は変化方向で反転するか
+
+[独立評価](strong_direction.csv)は223600〜227695の4,096シード。
+急な群のうち全区間の出力ゲート二乗平均が既存の学習中央値を超える場合だけ、
+H比率を1から約0.9172に下げた。生成時の方向は集計にだけ使い、丸め前の
+隣接キー内積の前後半平均差と全発動系列で符号が一致することも確認した。
+147の同点確率を掛ける前の効果を測る。誤差差は変更後から変更前を引き、
+対象外をゼロとして全系列で平均した寄与で、上昇と下降の和が全体差になる。
+上昇で負、下降で正を両変化で示せれば仮説を支持する。4比較の同時95%区間は
+シード単位の対応付き復元抽出20,000回で求めた。
+
+|変化|方向|強ゲート件数|該当シード数|誤差差（×10⁻⁹）|同時95%区間（×10⁻⁹）|
+|---|---|---:|---:|---:|---:|
+|持続|上昇|6,405|1,171|−0.19163|[−0.42242, +0.03917]|
+|持続|下降|3|2|+0.00004|[−0.00012, +0.00020]|
+|一時|上昇|6,428|1,237|−0.10028|[−0.28056, +0.08000]|
+|一時|下降|1,295|272|−0.00225|[−0.04207, +0.03757]|
+
+各変化で79,328件が発動し、急な群は持続14,239件、一時15,011件。
+件数は再抽出の各行を数えた。該当シード数は各バッチの compare が返す
+strong_increase または strong_decrease を変化別に dest[:, 0] ごとに合算し、
+正のシード数を全バッチで足した値。出力を直接混合して計算した誤差差とも照合した。
+
+全区間がゼロを含み、反転仮説は支持されなかった。持続下降では該当シードが
+極端に少なく、復元抽出でも未観測の変動は分からない。上昇では弱ゲートの件数が
+両変化ともゼロで、同じ方向でのゲート強弱の比較もできない。
+次は両群が観測された一時下降に絞り、同一のH比率変更を強弱両群に適用する。
+対象件数で割った1件当たりの誤差差が強群で弱群より小さいかを、独立標本で
+シードごとに分子と分母を一緒に復元抽出して検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8194,6 +8224,7 @@ OPENBLAS_NUM_THREADS=1 python rounded_keys.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python shifted_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > shifted_keys.csv
 OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > paired_origins.csv
 OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > tie_gate.csv
+OPENBLAS_NUM_THREADS=1 python strong_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > strong_direction.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
