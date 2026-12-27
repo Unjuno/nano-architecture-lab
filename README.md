@@ -7290,6 +7290,41 @@ L からの誤差増分 rD − 4r(1−r)G を最小にするため、r = 0.5 −
 学習標本の中央値を境界にゲートの強い側だけを調整し、独立標本の両変化で
 129と131をともに上回るか検証する。
 
+## 132　出力ゲートが強い系列だけ急な群の混合比を下げるか
+
+129の傾き判定を固定し、最上段の急な群で、補正対象の時点における補正前の
+出力ゲートの平均二乗が学習時の中央値を超えた系列だけ H 側の比率を0.9392から
+0.9172に下げる。その他は129を保つ。[境界の学習](gate_threshold.csv)には
+153800〜154823の1,024シードを使い、急な群7,351系列で中央値は4.46761×10⁻⁵。
+ゲートはペア内で共通だが、傾きは各系列で判定した。系列全体の統計を使うため、
+逐次処理で同じ選択ができるかは未検証。
+
+[独立評価](gate_shrink.csv)は154824〜158919の4,096シード。持続変化と60件の
+一時変化で129と131に対する誤差差の個別95%区間上端が4つとも負なら支持する。
+閾値を固定し、131と同じく非発動を含めシード単位の対応付き復元抽出20,000回で
+個別区間と4比較の同時区間を求めた。急な群のうち持続6,144/13,896系列、
+一時7,204/14,634系列を調整し、閾値と等しい系列はなかった。
+
+|ゲートで選択 − 対照（×10⁻⁹）|変化|平均|個別95%区間|同時95%区間|
+|---|---|---:|---:|---:|
+|129（調整なし）|持続|−0.04768|[−0.08760, −0.00824]|[−0.09684, +0.00147]|
+|129（調整なし）|一時|−0.02955|[−0.06386, +0.00435]|[−0.07145, +0.01235]|
+|131（急な群すべて）|持続|−0.02225|[−0.03919, −0.00562]|[−0.04323, −0.00127]|
+|131（急な群すべて）|一時|−0.02651|[−0.04533, −0.00809]|[−0.04971, −0.00331]|
+
+131への改善は両変化の同時区間でも確認できた。129に対しては一時変化の
+個別区間がゼロを含み、両対照を上回る主仮説は支持されなかった。
+
+弱い側だけ調整した逆判定との差は持続−0.06993、一時−0.05606（×10⁻⁹）。
+同じシードと変化型の急な群で調整件数を保って無作為に選んだ場合の期待誤差
+との差は持続−0.02001 [−0.03757, −0.00308]、一時−0.01248 [−0.02578, +0.00085]
+（×10⁻⁹、個別95%区間）。一時変化では調整件数だけでは説明できない改善が
+あるか判定できない。
+
+次はゲートの平均二乗を補正対象の前半だけで求め、境界も前半に合わせて
+学習する。独立標本で両変化とも129と131を上回るか、全期間を使う132から
+判定がどれだけ変わるか調べる。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -7524,6 +7559,7 @@ OPENBLAS_NUM_THREADS=1 python output_mixture.py phase_levels.csv block_levels.cs
 OPENBLAS_NUM_THREADS=1 python slope_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > slope_mixture.csv
 OPENBLAS_NUM_THREADS=1 python shrink_slope.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > shrink_slope.csv
 OPENBLAS_NUM_THREADS=1 python steep_only.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > steep_only.csv
+OPENBLAS_NUM_THREADS=1 python gate_shrink.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv gate_threshold.csv < tail_scale.csv > gate_shrink.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

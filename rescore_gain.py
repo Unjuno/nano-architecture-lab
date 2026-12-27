@@ -73,7 +73,7 @@ def report(out, records, scale):
     write_report(out, contrasts(data), METRICS)
 
 
-def run(seeds, reporter, *, batch_size=None):
+def run(seeds, reporter, *, batch_size=None, with_gate=False):
     with open(sys.argv[1]) as stream:
         levels = read_tables(stream)['shared', 'before']
     with open(sys.argv[2]) as stream:
@@ -88,7 +88,7 @@ def run(seeds, reporter, *, batch_size=None):
         size = len(seeds) if batch_size is None else batch_size
         for start in range(0, len(seeds), size):
             records.extend(dataset(pool, scales, levels, training, codebook,
-                                   seeds[start:start+size], partial(simulate, with_blocks=True)))
+                                   seeds[start:start+size], partial(simulate, with_blocks=True, with_gate=with_gate)))
         reporter(sys.stdout, records, scale)
 
 

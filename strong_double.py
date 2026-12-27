@@ -20,7 +20,7 @@ def check_bounds(local, gain):
             raise ValueError('multiplier outside unclipped range')
 
 
-def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=False):
+def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=False, with_gate=False):
     check_bounds(local, gain)
     inputs = variants(corr, codebook)[[MODES.index('early')]]
     gate, power, signal = replay(keys, values)
@@ -38,7 +38,8 @@ def simulate(keys, values, weights, local, gain, corr, *, codebook, with_blocks=
     if with_blocks:
         a = sums(gate[None]**2*power)/LENGTH
         b = sums(gate[None]*signal)/LENGTH
-        return pred, curvature, weights, local, gain, a, b
+        terms = pred, curvature, weights, local, gain, a, b
+        return (*terms, (gate**2).mean(-1)) if with_gate else terms
     linear, q, _, _ = loss_terms(gate, weights, local, gain, power, signal)
     return pred, curvature, linear, q
 
