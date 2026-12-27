@@ -21,6 +21,10 @@ def experiment(out, records, scale, *, high, policy, thresholds):
     data = totals(records, scale, high, policy, thresholds, with_curve=True)
     if len(data) != len(TEST):
         raise ValueError('incomplete evaluation sample')
+    report_components(out, data)
+
+
+def report_components(out, data):
     writer = csv.writer(out, lineterminator='\n')
     # Each call resets the bootstrap RNG so all components use the same seed draws.
     for name, part in components(data).items():

@@ -8027,6 +8027,31 @@ H比率を1から r ≈ 0.9172 に下げた。各行の混合後の二乗誤差�
 次は新しい8,192シードに標本数を固定し、同じ二次項の群間差の95%区間下端が
 正になるかを独立に追試する。途中での打ち切りや150の標本との合算は行わない。
 
+## 151　強群で二次項が大きいという予測を8,192シードで追試
+
+[独立評価](curvature_replication.csv)は236500〜244691の8,192シード。
+150の標本は含めず、全件が揃ってから集計した。一時下降の急な群でH比率を
+1から約0.9172に下げ、150と同じ閾値とシード単位の対応付き復元抽出20,000回を
+使用した。主判定は1件当たりの二次項の差（強 − 弱）の95%区間下端が正となること。
+強群は564シードの2,473件、弱群は2,686シードの14,083件だった。
+
+|項|強群|弱群|強 − 弱|群間差の95%区間（すべて×10⁻⁹）|
+|---|---:|---:|---:|---:|
+|二次項|5.204|3.863|+1.342|[+0.759, +1.961]|
+|一次項|57.871|46.188|+11.683|[−106.772, +131.631]|
+|合計|63.076|50.051|+13.025|[−105.481, +133.129]|
+
+二次項は強群で弱群より約35%大きく、追試では仮説を支持した。
+2,048シードずつの差は +0.370、+2.968、+1.197、+0.959（×10⁻⁹）で
+大きさにはばらつきがある。混合による出力変位の二乗にブロックごとの重みと
+二次係数を掛けた和、および150の中間比率を使った直接計算の双方と照合した。
+一次項と合計の群間差は区間がゼロを含む。今回の結果からゲート自体の因果効果や
+強群だけで混合比を変える利点は判断できない。
+
+次はH側の出力がクリップされたブロックとされなかったブロックに二次項を分ける。
+両寄与とも各群の全対象行数で割り、独立標本で非クリップ部分の群間差が
+クリップ部分の群間差より大きいかを、差の差の95%区間で検証する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8280,6 +8305,7 @@ OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain
 OPENBLAS_NUM_THREADS=1 python strong_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > strong_direction.csv
 OPENBLAS_NUM_THREADS=1 python pulse_groups.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_groups.csv
 OPENBLAS_NUM_THREADS=1 python pulse_curvature.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_curvature.csv
+OPENBLAS_NUM_THREADS=1 python curvature_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_replication.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
