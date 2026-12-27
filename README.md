@@ -8896,6 +8896,35 @@ SciPy の rankdata で照合した。
 (p + 2 × high × c) / W の降順に配分する。正規化後 − 正規化前の平均誤差差の
 95%区間上端が負なら支持とし、無作為配分との差と順位が変わるシード数も記録する。
 
+## 182　H側の予測勾配を非クリップ部分の重みで正規化すると誤差が減るか
+
+[独立評価](normalized_gradient_rank.csv)は460000〜468191の8,192シード。
+181と同じ一時下降の急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を選んだ。
+この部分の重みの和を W とし、各再抽出の (p + 2 × high × c) / W が大きい行から
+171の大きな幅を割り当てた。正規化前と対象行と幅の集合をそろえ、同順位内では
+幅の全順列に対する誤差の期待値を求めた。
+
+[共通の192シード](normalized_gradient_rank_pairs.csv)に強群719行、弱群923行があった。
+全方式で誤差変化を行ごとに W で割ってシード内で平均し、共通シードを20,000回
+復元抽出した。正規化後 − 正規化前の平均差の95%区間上端が負なら支持とした。
+各行に全幅を直接適用し、3方式のシード別期待値と主区間を検算した。
+順位変化は同順位も含め SciPy の rankdata で照合した。
+
+|比較|平均差|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|正規化後 − 正規化前|−0.582|[−2.272, +1.161]|
+|正規化後 − 無作為|−0.354|[−13.083, +12.571]|
+|正規化後 − 全行H比率1|+17.354|[−23.720, +60.452]|
+
+正規化による改善は確認できなかった。52/192シード（27.1%）で少なくとも一つの
+行ペアの大小関係が変わり、残り140シードの配分は同じだった。比較対象は全体の
+約2.3%である。正規化の分母と評価範囲をそろえたが、分子の予測勾配にはH側で
+クリップされたブロックも含まれる。
+
+次は独立した8,192シードで対象行と幅の集合を維持し、分子の予測勾配もH側の
+非クリップ部分に限定して W で割る。限定後 − 182の正規化後の平均誤差差の
+95%区間上端が負なら支持とし、無作為配分との差と順位が変わるシード数も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9179,6 +9208,7 @@ OPENBLAS_NUM_THREADS=1 python distance_rank.py phase_levels.csv block_levels.csv
 OPENBLAS_NUM_THREADS=1 python gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv gradient_rank_pairs.csv < tail_scale.csv > gradient_rank.csv
 OPENBLAS_NUM_THREADS=1 python high_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv high_gradient_rank_pairs.csv < tail_scale.csv > high_gradient_rank.csv
 OPENBLAS_NUM_THREADS=1 python high_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv high_gradient_replication_pairs.csv < tail_scale.csv > high_gradient_replication.csv
+OPENBLAS_NUM_THREADS=1 python normalized_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv normalized_gradient_rank_pairs.csv < tail_scale.csv > normalized_gradient_rank.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
