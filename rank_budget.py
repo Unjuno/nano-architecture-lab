@@ -33,18 +33,19 @@ def policies(scores, threshold, linear, quadratic):
             np.mean((rank-gate)*linear), np.mean((rank**2-gate)*quadratic))
 
 
-def observations(records, scale, high, policy, thresholds, seeds, *, evaluate=policies):
+def observations(records, scale, high, policy, thresholds, seeds, *, evaluate=policies, windows=False):
     start = 0
     for n, record in records:
         if record is not None:
             dest, keep, group, valid, values = row_effects(record, scale, high, policy, thresholds)
-            scores = record[1][-2][0]
+            gates = record[1][-2]
             for i in range(n):
                 rows = valid & keep & (dest[:, 0] == i)
                 j = np.nonzero(rows)[1]
                 k = np.count_nonzero(group[j] == 0)
                 if 0 < k < len(j):
-                    result = evaluate(scores[j], thresholds[0], *(v[rows] for v in values))
+                    scores = gates[:, j] if windows else gates[0, j]
+                    result = evaluate(scores, thresholds[0], *(v[rows] for v in values))
                     yield seeds[start+i], k, len(j)-k, *result
         start += n
 
