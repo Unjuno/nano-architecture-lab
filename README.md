@@ -8155,6 +8155,32 @@ M を分ける。独立標本で、正の行に限定した平均重みの強群
 係数 a の加重平均を比較する。独立標本で強群 − 弱群の95%区間下端が正となるかを
 主判定とし、行当たりのブロック重み Σw の違いと切り分ける。
 
+## 156　重みが正の行で二次係数の加重平均は強群のほうが大きいか
+
+[独立評価](free_coefficient.csv)は262100〜266195の4,096シード。155と同じ一時下降の
+急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を選んだ。行ごとの
+W = Σw には、その行で a = 0 の非クリップブロックの重みも含める。
+群内の B の総和を W の総和で割った二次係数の加重平均を A とし、A の差
+（強 − 弱）の95%区間下端が正なら支持とした。両群の B、W、行数を同じシード
+単位で20,000回復元抽出し、各回の総和から比を求めた。強群は272シードの
+1,250行で W の総和は2,668、弱群は1,222シードの6,441行で13,340だった。
+
+|指標|強群|弱群|強 − 弱|群間差の95%区間|
+|---|---:|---:|---:|---:|
+|A（×10⁻⁶）|3.189|2.573|+0.616|[+0.343, +0.897]|
+|1行当たりの W|2.134|2.071|+0.063|[−0.076, +0.203]|
+
+A は強群で約24%大きく、主仮説を支持した。副次評価で平均 B の群間差を、
+A の差に両群の平均 W の中点を掛けた寄与と、平均 W の差に両群の A の中点を
+掛けた寄与に分けた。前者は +1.295 [ +0.714, +1.897 ]、後者は +0.182
+[−0.217, +0.587]、合計は +1.478 [+0.707, +2.273]（×10⁻⁶、個別95%区間）。
+行単位の直接集計と照合し、全体と4区分で両寄与の和が合計に戻ることを確認した。
+これは観測値の分解であり、ゲートの因果効果は特定できない。
+
+A では W が大きい行ほど影響が強い。次は独立標本で B > 0 の各行の B/W を
+先に計算し、行を等しく扱った平均でも強群 − 弱群の95%区間下端が正になるかを
+検証する。区間は引き続きシード単位の対応付き復元抽出で求める。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -8413,6 +8439,7 @@ OPENBLAS_NUM_THREADS=1 python curvature_clip.py phase_levels.csv block_levels.cs
 OPENBLAS_NUM_THREADS=1 python free_displacement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_displacement.csv
 OPENBLAS_NUM_THREADS=1 python free_mass.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_mass.csv
 OPENBLAS_NUM_THREADS=1 python positive_mass.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > positive_mass.csv
+OPENBLAS_NUM_THREADS=1 python free_coefficient.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_coefficient.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

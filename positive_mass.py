@@ -13,8 +13,8 @@ from pulse_groups import report_rows
 TEST = range(257800, 261896)
 
 
-def row_terms(records, scale, high, policy, thresholds):
-    data = np.zeros((sum(n for n, _ in records), 2, 3))
+def row_terms(records, scale, high, policy, thresholds, *, with_weight=False):
+    data = np.zeros((sum(n for n, _ in records), 2, 4 if with_weight else 3))
     start = 0
     for n, record in records:
         if record is not None:
@@ -28,6 +28,10 @@ def row_terms(records, scale, high, policy, thresholds):
                 raise ValueError('invalid row weight')
             # Count positive redraws before combining paired rows or seeds.
             pairs = np.column_stack([mass.sum(0), (mass > 0).sum(0), steep.sum(0)])
+            if with_weight:
+                # Keep every free block in a positive row, even if its own a is zero.
+                weight = (mass > 0)*(w*~clipped).sum(-1)
+                pairs = np.column_stack([pairs, weight.sum(0)])
             group = (gates[0] <= thresholds[0]).astype(int)
             np.add.at(data[start:start+n], (dest[keep, 0], group[keep]), pairs[keep])
         start += n
