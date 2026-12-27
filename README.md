@@ -7231,6 +7231,36 @@ L からの誤差増分 rD − 4r(1−r)G を最小にするため、r = 0.5 −
 次は傾き別と共通の比率を半分ずつ混ぜ、群ごとの推定のばらつきを抑えると、
 独立標本で両変化とも傾き別と共通の双方を上回るか検証する。
 
+## 130　傾き別の出力混合比を共通比率に半分近づけると改善するか
+
+[129の学習表](slope_fit.csv)の全標本行を固定し、最上段だけで傾き別比率と
+共通比率の中点を使う。制限後の H 側の比率は緩い群で0.6075、急な群で0.9172。
+再帰状態、ゲート、採択、傾きの境界は同一とした。学習のばらつきを抑える狙いで
+中点を選んだが、今回の評価は固定した比率の汎化誤差に限る。
+
+[独立評価](shrink_slope.csv)は145200〜149295の4,096シード。持続変化と60件の
+一時変化の両方で中点から両端を引いた誤差差の個別95%区間上端が4つとも負なら
+支持する。129と同様に非発動も含め、シード単位の対応付き復元抽出20,000回で
+個別区間と4比較の同時95%区間を求めた。
+
+|中点 − 対照（×10⁻⁹）|変化|平均|個別95%区間|同時95%区間|
+|---|---|---:|---:|---:|
+|共通|持続|−0.11063|[−0.22602, +0.00560]|[−0.24398, +0.02272]|
+|共通|一時|−0.06342|[−0.18291, +0.05502]|[−0.19745, +0.07061]|
+|傾き別|持続|+0.05298|[−0.06259, +0.16743]|[−0.07955, +0.18552]|
+|傾き別|一時|+0.00514|[−0.11374, +0.12424]|[−0.12916, +0.13944]|
+
+4比較ともゼロを含み、仮説は支持されなかった。両端の誤差の平均から中点の
+誤差を引いた利得は、128の G に両比率の差の二乗を系列ごとに掛けて平均すると
+持続0.02882、一時0.02914（×10⁻⁹）。良い方の端点を上回るのに必要な両端の
+平均誤差差の絶対値の半分は0.08181と0.03428で、点推定ではどちらも届かなかった。
+
+副次比較で両方が最上段のペア内で群判定を交換した場合との差は、持続
+−0.11962 [−0.20851, −0.03359]、一時 −0.12393 [−0.20516, −0.04394]
+（×10⁻⁹、個別95%区間）。群と系列の対応を保つ効果が示唆された。
+次は両群を一緒に動かす代わりに、急な群だけ共通比率に半分近づける。
+独立標本で129の傾き別と今回の中点を両変化でともに上回るか調べる。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -7463,6 +7493,7 @@ OPENBLAS_NUM_THREADS=1 python fit_top_gain.py phase_levels.csv block_levels.csv 
 OPENBLAS_NUM_THREADS=1 python saturated_midpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv < tail_scale.csv > saturated_midpoint.csv
 OPENBLAS_NUM_THREADS=1 python output_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv mixture_fit.csv mixture_sensitivity.csv < tail_scale.csv > output_mixture.csv
 OPENBLAS_NUM_THREADS=1 python slope_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > slope_mixture.csv
+OPENBLAS_NUM_THREADS=1 python shrink_slope.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > shrink_slope.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
