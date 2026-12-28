@@ -127,3 +127,39 @@ class ReportTablesTest(unittest.TestCase):
         data = values(ROOT / 'tilt_compare.csv', [('E_minus_T', 1), ('X_minus_T', 1),
                                                    ('V_minus_T', 1)])
         self.assertEqual(data.shape, (3, 8, 3))
+
+    def test_route_timing(self):
+        _, archive = read_tables(213, 'route_timing.csv')
+        note = (ROOT / 'docs' / 'experiments' / '213.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if s.startswith('|')]
+        numeric = [r for r in rows if r[0] in ('0.5', '1.0')]
+        self.assertEqual(len(numeric), 16)
+        seen = set()
+
+        def check(cell, key):
+            self.check_interval(cell, archive['primary', key])
+            seen.add(key)
+
+        for b in ('0.5', '1.0'):
+            immediate, = [r for r in numeric if len(r) == 2 and r[0] == b]
+            check(immediate[1], f'b={b} first_F_minus_T')
+            for c in ('0.5', '1.0'):
+                name = f'b={b} c={c}'
+                scores, effects, *other, delayed = [r[2:] for r in numeric if r[:2] == [b, c]]
+                self.assertEqual(scores, [f"{float(archive[name+' lag=all', k]['mean']):.6f}"
+                                          for k in 'FRTJ'])
+                for cell, field in zip(effects, ('F_minus_T', 'R_minus_T'), strict=True):
+                    check(cell, name+' '+field)
+                if b == '1.0':
+                    extra, = other
+                    for cell, field in zip(extra, ('F_minus_J', 'T_minus_J', 'R_minus_J'), strict=True):
+                        check(cell, name+' '+field)
+                else:
+                    self.assertFalse(other)
+                check(delayed[0], name+' late_F_minus_T')
+        for row, field in zip(rows[-3:], ('first_write_effect', 'later_write_effect', 'interaction'),
+                              strict=True):
+            check(row[1], 'late_'+field)
+        self.assertEqual(len(seen), 23)
+        from tools.plot_route_timing import values
+        self.assertEqual(values().shape, (4, 4, 3))
