@@ -40,7 +40,8 @@ def directions(raw, rho):
     return result
 
 
-def trial(seeds):
+def full_observations(seeds):
+    """Yield a full-history reference read for each of the four delays."""
     time = np.arange(192)
     pulse = (time >= 64) & (time < 124)
     r = np.where(pulse, -.6, .6)
@@ -50,7 +51,7 @@ def trial(seeds):
 
     keys = directions(normal(0, (192, 16)), np.where(pulse, .93, .98))
     values = np.stack([directions(normal(i, (192, 16)), r) for i in (1, 2)])
-    noises = np.stack([normal(i, (4, 16, 16)) for i in (3, 4)])*(.03/4)
+    noises = np.stack([normal(i, (4, 16, 16)) for i in (3, 4)])/4
     mark = 63
     columns = full_history(keys, np.where(time == mark, 1., .5), np.full(192, .995),
                            [mark+lag for lag in LAGS])
@@ -59,11 +60,16 @@ def trial(seeds):
         gram[i, i+1:] = gram[i+1:, i] = np.cumprod(r[i+1:])
     key = keys[:, mark, :, None]
     truth = values[:, :, mark]
-    scores = []
     for t, w in enumerate(columns):
-        y = w @ values+noises[:, :, t]
         h = w @ gram[:, mark:mark+1]
-        cov = w @ gram @ w.swapaxes(1, 2)+.03**2*np.eye(16)
+        yield key, h, w @ gram @ w.swapaxes(1, 2), w @ values, noises[:, :, t], truth
+
+
+def trial(seeds):
+    scores = []
+    for key, h, clean_cov, state, noise, truth in full_observations(seeds):
+        y = state+.03*noise
+        cov = clean_cov+.03**2*np.eye(16)
         raw = (key.swapaxes(1, 2) @ y)[..., 0, :]
         projection = (h.swapaxes(1, 2) @ np.linalg.solve(cov, y))[..., 0, :]
         g = np.clip((raw*projection).sum(2)/(raw*raw).sum(2), 0., 1.)

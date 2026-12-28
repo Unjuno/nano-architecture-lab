@@ -329,6 +329,7 @@ OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.cs
 OPENBLAS_NUM_THREADS=1 python marked_gate.py marked_gate_pairs.csv > marked_gate.csv
 OPENBLAS_NUM_THREADS=1 python gate_guard.py gate_guard_pairs.csv > gate_guard.csv
 OPENBLAS_NUM_THREADS=1 python crossed_gate.py crossed_gate_pairs.csv > crossed_gate.csv
+OPENBLAS_NUM_THREADS=1 python read_direction.py read_direction_pairs.csv > read_direction.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
