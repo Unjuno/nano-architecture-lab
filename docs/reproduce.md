@@ -374,6 +374,7 @@ OPENBLAS_NUM_THREADS=1 python tilt_compare.py tilt_compare_pairs.csv < tilt_tuni
 OPENBLAS_NUM_THREADS=1 python length_exchange.py --calibrate > length_reference.csv
 OPENBLAS_NUM_THREADS=1 python length_exchange.py length_exchange_pairs.csv < length_reference.csv > length_exchange.csv
 OPENBLAS_NUM_THREADS=1 python route_timing.py route_timing_pairs.csv > route_timing.csv
+OPENBLAS_NUM_THREADS=1 python timed_compare.py length_exchange.csv timed_compare_pairs.csv < length_reference.csv > timed_compare.csv
 OPENBLAS_NUM_THREADS=1 python first_components.py first_components_pairs.csv > first_components.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py

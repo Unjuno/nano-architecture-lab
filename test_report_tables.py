@@ -205,3 +205,32 @@ class ReportTablesTest(unittest.TestCase):
         split, series = values()
         self.assertEqual(split.shape, (2, 5, 3))
         self.assertEqual(series.shape, (2, 8, 3))
+
+    def test_timed_compare(self):
+        self.check_panels(216, 'timed_compare.csv', 'EFSQTBKL',
+                          [('E_minus_Q', 'F_minus_Q', 'S_minus_Q'),
+                           ('E_minus_T', 'E_minus_F', 'B_minus_Q'),
+                           ('F_minus_B', 'T_minus_B', 'interaction'),
+                           ('K_minus_F', 'L_minus_Q')], 'EQ')
+        from tools.plot_readout import values
+        data = values(ROOT / 'timed_compare.csv', [('E_minus_Q', 1), ('F_minus_Q', 1),
+                                                    ('S_minus_Q', 1)])
+        self.assertEqual(data.shape, (3, 8, 3))
+
+    def test_timed_compare_headlines(self):
+        _, archive = read_tables(216, 'timed_compare.csv')
+        readme = (ROOT / 'README.md').read_text()
+        summary = (ROOT / 'docs' / 'marked_results.md').read_text()
+        base = 'base sigma=0.03'
+        e, f, s, q = [float(archive[base+' lag=all', field]['mean']) for field in 'EFSQ']
+        self.assertIn(f'{e:.5f}から{q:.5f}', readme)
+        self.assertIn(f'|元の向き|{e:.5f}|{f:.5f}|', summary)
+        self.assertIn(f'|時点を選んで向きを修正|{s:.5f}|**{q:.5f}**|', summary)
+        record = archive['primary', base+' E_minus_Q']
+        low, high = [float(record[k]) for k in ('joint_lower', 'joint_upper')]
+        self.assertIn(f'[{low:.5f}, {high:.5f}]', readme)
+        for method, count in zip('EFSB', (8, 8, 8, 6), strict=True):
+            effects = [float(row['joint_lower']) for (scope, metric), row in archive.items()
+                       if scope == 'primary' and metric.endswith(f' {method}_minus_Q')]
+            self.assertEqual(len(effects), 8)
+            self.assertEqual(sum(x > 0. for x in effects), count)

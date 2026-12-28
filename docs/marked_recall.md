@@ -7,6 +7,15 @@
 入力は現在の単位キー、単位値、保持率と書き込み率。読みたい位置で一度だけ `mark=True` を渡す。
 指定値を別の配列に保存せず、書き込み前の予測から値の相関を推定する。
 
+実験ごとの使い分けは次のとおり。TimedMemory は64件目を自動で指定する。
+
+|実験|実装|指定時点|出力の長さ|
+|---|---|---|---|
+|[204](experiments/204.md)|[PredictedMemory](../predicted_memory.py)|1回指定|通常の読み出しと同じ|
+|[207](experiments/207.md)|[CompactMemory](../predicted_memory.py)|1回指定|補助方向と観測状態から求める|
+|[213](experiments/213.md)|[RoutedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
+|[216](experiments/216.md)|[TimedMemory](../timed_memory.py)|64件目|補助方向と別標本の参照値から求める|
+
 ## 最小の例
 
 リポジトリのルートで Python と NumPy を使う。1系列に2次元のキーと3次元の値を2件書き込む。
@@ -169,6 +178,52 @@ OPENBLAS_NUM_THREADS=1 python tools/verify_routed_memory.py
 
 [実験218](experiments/218.md)では、完全上書きが続くと、2〜5件後にも指定した書き込みの方向を使うと有利だった。
 この実装は1件後のみ変更する実験213の J を再現しており、後の4回にも変更を続ける方式は含まない。
+
+## 参照値を使って向きと長さを組み合わせる
+
+[TimedMemory](../timed_memory.py) は[実験216](experiments/216.md)の Q を逐次計算する。
+補助ベクトルは CompactMemory と同じ。出力長を決める分母だけを[別標本の値](../length_reference.csv)で固定し、
+1件後と、条件に応じて8、32件後に限って、観測した状態から読み出し方向を修正する。128件後には向きを変えない。
+
+```python
+from marked_gate import sample, schedules
+from timed_memory import TimedMemory
+
+key_rates, value_rates, _, _ = schedules()
+keys, values, _ = sample([931500], key_rates, value_rates)
+memory = TimedMemory(batch=1, retention=.995, writing=.5)
+for t in range(keys.shape[1]):
+    memory.write(keys[:, t], values[0, :, t])
+    if memory.lag in (1, 8, 32, 128):
+        result = memory.recall(sigma=.03)
+        print(memory.lag, result.length.round(5))
+```
+
+- 1〜63件目は保持率0.995、書き込み率0.5。64件目を自動的に指定し、書き込み率1を使う。`retention` は0.995か0.980、`writing` は0.5か1で、65件目から使う。
+- `lag` は64件目より前は `None`、指定時に0、以後は追加の書き込み件数。読み出せる時点と入力次元は実験216の条件に限る。
+- `sigma` は0.03または0.30で、参照値と方向の修正規則を選ぶための値。雑音を自動生成しない。上は観測雑音を加えない例である。
+  実験と同じ雑音を加える場合には `noise` に各成分の標準偏差が `sigma / 4` の加算行列を渡す。
+- 1系列につき主状態256個と補助ベクトル・積の17個、計273個の float64 を使う。別に32個の参照値を全系列で共有し、
+  バッチにつき書き込み件数と条件番号を保持する。指定キーや、読み出し方向修正用の二次モーメント行列を持ち越さない。
+
+[実行例](../examples/timed_recall.py)と[照合ツール](../tools/verify_timed_memory.py)には同じキーで値と雑音を2回生成する採点も含めた。
+
+```sh
+python -m examples.timed_recall
+OPENBLAS_NUM_THREADS=1 python tools/verify_timed_memory.py
+```
+
+[先頭128シードの例](../examples/timed_recall.py)での平均二乗誤差は次のとおり。全標本の結果は[実験216](experiments/216.md)にある。
+
+|追加件数|雑音の尺度0.03|雑音の尺度0.30|
+|---:|---:|---:|
+|1|0.27512|0.46831|
+|8|0.31935|0.54938|
+|32|0.45587|0.67489|
+|128|0.83841|0.90772|
+
+[テスト](../test_timed_memory.py)では、主状態の更新と補助ベクトルが CompactMemory と同一であり、観測雑音が次の状態を変えないことを確認した。
+全16,384シードと8条件の計131,072組で、E と Q の誤差の差を照合した。シードごとの最大絶対差は約4.44 × 10⁻¹⁶だった。
 
 ## 用途と範囲
 

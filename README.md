@@ -7,6 +7,19 @@
 ## 1件を指定して後で読み出す
 
 64件目に指定した値を、1、8、32、128件の追加書き込み後に読みます。
+[実験216](docs/experiments/216.md)では、読み出しの向きを修正する時点を選び、出力の長さを決める分母を別標本で固定しました。
+両方を組み合わせると、基準条件の平均二乗誤差が **0.47677から0.45913** に下がりました。改善幅の95%同時区間は [0.01721, 0.01809] です。
+
+![元の方式との比較、分母だけを固定した場合との比較、向きだけを変えた場合との比較。8条件のすべてで組み合わせによる追加の改善があった](docs/timed_compare.png)
+
+16,384シードで、保持率、書き込み率、観測雑音を変えた8条件すべてで、各操作を単独で使う場合より低誤差でした。
+全時点で向きを修正する方法と比べると、改善が確認できたのは6条件です。
+[32個の参照値](length_reference.csv)と、書き込み率、保持率、雑音の尺度、指定後の件数が既知という条件での結果です。
+
+[指定した値を読む実験のまとめ](docs/marked_results.md) ・ [逐次実装の使い方](docs/marked_recall.md) ・ [集計と95%同時区間](timed_compare.csv) ・ [シード別の差](timed_compare_pairs.csv) ・ [独立照合](tools/verify_timed_compare.py)
+
+### 出力の長さに設ける上限
+
 [実験207](docs/experiments/207.md)では、同じ方向で読み出しても、出力の長さをどこまで許すかで誤差が変わりました。
 基準条件での平均二乗誤差は、通常の読み出しの長さを上限にすると **0.60139**、単位長まで許すと **0.47560** でした。
 
@@ -16,7 +29,7 @@
 [独立追試209](docs/experiments/209.md)でも雑音の尺度0.03で再現しました。
 ただし雑音を0.30にして書き込み率を1にすると、通常の長さで制限したほうが低誤差でした。
 
-[指定した値を読む実験のまとめ](docs/marked_results.md) ・ [逐次実装の使い方](docs/marked_recall.md) ・ [集計と95%同時区間](energy_gate.csv) ・ [独立照合](tools/verify_energy.py)
+[実験207の集計と95%同時区間](energy_gate.csv) ・ [独立照合](tools/verify_energy.py)
 
 ### どこを変えると改善するか
 
@@ -93,5 +106,6 @@ python tools/reproduce.py 1
 数字を実験番号に置き換えると、収録データを上書きせずに別の実験も照合できます。
 `python -m examples.compact_recall` で実験207、`python -m examples.marked_recall` で実験201の先頭128シードを試せます。
 `python -m examples.routed_recall` では実験213の読み分けを同じく128シードで試せます。
-冒頭の図だけを収録表から再生成するには、Matplotlib と Noto Sans CJK JP を用意して `python tools/reproduce.py 207 --figures-only --keep fig-207` を実行します。
+`python -m examples.timed_recall` は冒頭の実験216の先頭128シードで向きと長さの補正を試します。
+冒頭の図だけを収録表から再生成するには、Matplotlib と Noto Sans CJK JP を用意して `python tools/reproduce.py 216 --figures-only --keep fig-216` を実行します。
 各実験の末尾にコード、テスト、CSV、実行コマンドがあります。全テストの実行と個別の依存関係は[再現手順](docs/reproduce.md)にまとめています。
