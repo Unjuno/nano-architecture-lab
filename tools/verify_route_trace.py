@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDS = range(806400, 839168)
 
 
-def trial(seeds):
+def trial(seeds, *, writes=((.5, .5), (1., 1.))):
     n = len(seeds)
     time = np.arange(192)
     pulse = (time > 63) & (time <= 123)
@@ -36,9 +36,10 @@ def trial(seeds):
     a = parameters[:, 0]
     np.testing.assert_allclose(a, (k[:, 63]*k[:, 64]).sum(1), rtol=0., atol=1e-12)
     panels = []
-    for b in (.5, 1.):
+    for b, c in writes:
         alpha = np.full(192, .995)
-        beta = np.where(time > 63, b, np.where(time == 63, 1., .5))
+        beta = np.where(time > 64, c, np.where(time == 63, 1., .5))
+        beta[64] = b
         prediction = forecasts(k, v, alpha, beta)
         size = np.linalg.norm(prediction, axis=-1)
         proxy = np.clip((v*prediction).sum(-1)/np.where(size > 0, size, 1.), -1., 1.)
