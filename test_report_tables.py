@@ -449,3 +449,42 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(effects.shape, (15, 3))
         self.assertEqual((effects[:, 2] < 0.).sum(), 2)
         self.assertEqual((effects[:, 1] > 0.).sum(), 8)
+
+    def test_value_dimension(self):
+        _, archive = read_tables(214, 'value_dimension.csv')
+        note = (ROOT / 'docs' / 'experiments' / '214.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 46)
+        rates = ('0.5', '1.0')
+        from tools.plot_value_dimension import WIDTHS, values
+        cells = [(b, str(p)) for b in rates for p in WIDTHS]
+        seen = set()
+
+        def levels(data, keys, source):
+            self.assertEqual(data, [f"{float(archive[source+' lag=all', k]['mean']):.6f}"
+                                    for k in keys.split()])
+
+        def effects(data, keys, prefix):
+            for text, k in zip(data, keys.split(), strict=True):
+                name = prefix+' '+k
+                seen.add(name)
+                self.check_interval(text, archive['primary', name])
+
+        for i, (b, p) in enumerate(cells):
+            label = f'beta={b} p={p}'
+            for start in (0, 10, 20, 34):
+                self.assertEqual(rows[start+i][:2], [b, p])
+            levels(rows[i][2:], 'E Z H B P C', label)
+            effects(rows[10+i][2:], 'E_minus_Z Z_minus_C Z_minus_H', label)
+            effects(rows[20+i][2:], 'Z_minus_B B_minus_P P_minus_C', label)
+            effects(rows[34+i][2:], 'H_minus_C C_minus_J_C', label)
+        for i, b in enumerate(rates):
+            label = 'beta='+b
+            for start in (30, 32, 44):
+                self.assertEqual(rows[start+i][0], b)
+            levels(rows[30+i][1:], 'J_E J_Z J_C proxy_bias_squared', label+' limit')
+            effects(rows[32+i][1:], 'J_E_minus_J_Z J_Z_minus_J_C', label)
+            effects(rows[44+i][1:], 'moment_error proxy_error Z_error_to_limit Z_minus_C',
+                    label+' p4_minus_p1024')
+        self.assertEqual(len(seen), 92)
+        self.assertEqual(values().shape, (2, 2, 6, 3))
