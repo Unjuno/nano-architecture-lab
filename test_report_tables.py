@@ -266,3 +266,29 @@ class ReportTablesTest(unittest.TestCase):
         data = values()
         self.assertEqual(data.shape, (4, 5, 3))
         self.assertEqual(data[2, -1, 0], 0.)
+
+    def test_weak_alignment(self):
+        _, archive = read_tables(223, 'weak_alignment.csv')
+        with (ROOT / 'weak_alignment_limits.csv').open() as handle:
+            theory = {r['path']: r for r in csv.DictReader(handle)}
+        note = (ROOT / 'docs' / 'experiments' / '223.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if s.startswith('|') and s.split('|')[1] in theory]
+        self.assertEqual(len(rows), 25)
+        for row, path in zip(rows[:5], theory, strict=True):
+            self.assertEqual(row[0], path)
+            cols = 'two_sign_lower M_K E_R E_K Z_R Z_K C'.split()
+            self.assertEqual(row[1:], [f'{float(theory[path][k]):.6f}' for k in cols])
+        from tools.plot_weak_alignment import values, WIDTHS
+        cells = [('slow', p) for p in WIDTHS]+[(p, 4096) for p in theory if p != 'slow']
+        for (path, width), means, effects in zip(cells, rows[5:15], rows[15:], strict=True):
+            label = f'{path} p={width}'
+            self.assertEqual(means[:2], [path, str(width)])
+            self.assertEqual(effects[:2], means[:2])
+            cols = 'M_R M_K E_R E_K Z_R Z_K Z_H'.split()
+            self.assertEqual(means[2:], [f"{float(archive[label, k]['mean']):.6f}" for k in cols])
+            for symbol, text in zip('MEZ', effects[2:], strict=True):
+                self.check_interval(text, archive['primary', label+' '+symbol+'_R_minus_K'])
+        mse, effect = values()
+        self.assertEqual(mse.shape, (4, 7))
+        self.assertEqual(effect.shape, (2, 7, 3))
