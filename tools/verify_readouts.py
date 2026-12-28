@@ -14,7 +14,8 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGNS = {198: ('gate_guard', 619400), 199: ('crossed_gate', 627800),
-           200: ('read_direction', 636200), 201: ('trace_compare', 644600)}
+           200: ('read_direction', 636200), 201: ('trace_compare', 644600),
+           202: ('trace_gates', 661200)}
 
 
 def length(x):
@@ -100,9 +101,13 @@ def trace_losses(key, h, base, state, noise, truth, write_column):
 
 
 def trial(number, seeds):
-    if number == 201:
-        observations = full_observations(seeds, with_write=True)
-        return np.stack([trace_losses(*args) for args in observations], 1)
+    if number in (201, 202):
+        conditions = [(.995, .5), (.98, .5), (.995, 1.), (.98, 1.)]
+        result = []
+        for a, b in (conditions if number == 202 else conditions[:1]):
+            observations = full_observations(seeds, with_write=True, post_alpha=a, post_beta=b)
+            result.append(np.stack([trace_losses(*args) for args in observations], 1))
+        return np.stack(result, 1) if number == 202 else result[0]
     return np.stack([crossed(*args) if number == 199 else standard(number, *args)
                      for args in full_observations(seeds)], 1)
 
@@ -115,6 +120,12 @@ def contrasts(number, data):
     if number == 199:
         v = average[:, 1, 4]
         return np.stack([v, v-average[:, 1, 5], average[:, 2, 5]-average[:, 1, 5]], 1)
+    if number == 202:
+        by_case = [contrasts(201, data[:, i]) for i in range(4)]
+        gain = (data[..., 0]-data[..., 1]).mean(2).reshape(len(data), 2, 2)
+        decay = np.diff(gain.mean(1), axis=1)
+        write = np.diff(gain.mean(2), axis=1)
+        return np.column_stack([*by_case, decay, write])
     if number == 201:
         key, write, corr, linear = average.T[:4]
         return np.stack([key-write, write-corr, key-linear, .2*key+.8*linear-corr], 1)
@@ -130,7 +141,8 @@ def verify(number, folder=ROOT):
     np.testing.assert_array_equal([int(r['seed']) for r in pairs], seeds)
     np.testing.assert_allclose(contrasts(number, data), [[float(x) for x in list(r.values())[1:]]
                                                         for r in pairs], rtol=0., atol=5e-12)
-    panel = np.concatenate([data.mean(1)[:, None], data], axis=1).reshape(len(seeds), -1)
+    axis = 2 if number == 202 else 1
+    panel = np.concatenate([data.mean(axis, keepdims=True), data], axis=axis).reshape(len(seeds), -1)
     summary = folder / (name+'.csv')
     with summary.open() as stream:
         rows = [r for r in csv.DictReader(stream) if r['scope'] != 'primary']

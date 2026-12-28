@@ -40,7 +40,7 @@ def directions(raw, rho):
     return result
 
 
-def full_observations(seeds, *, with_write=False):
+def full_observations(seeds, *, with_write=False, post_alpha=.995, post_beta=.5):
     """Yield a full-history reference read for each of the four delays."""
     time = np.arange(192)
     pulse = (time >= 64) & (time < 124)
@@ -53,8 +53,9 @@ def full_observations(seeds, *, with_write=False):
     values = np.stack([directions(normal(i, (192, 16)), r) for i in (1, 2)])
     noises = np.stack([normal(i, (4, 16, 16)) for i in (3, 4)])/4
     mark = 63
-    columns = full_history(keys, np.where(time == mark, 1., .5), np.full(192, .995),
-                           [mark+lag for lag in LAGS])
+    beta = np.where(time > mark, post_beta, np.where(time == mark, 1., .5))
+    alpha = np.where(time > mark, post_alpha, .995)
+    columns = full_history(keys, beta, alpha, [mark+lag for lag in LAGS])
     gram = np.eye(192)
     for i in range(191):
         gram[i, i+1:] = gram[i+1:, i] = np.cumprod(r[i+1:])

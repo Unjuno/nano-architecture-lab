@@ -331,6 +331,8 @@ OPENBLAS_NUM_THREADS=1 python gate_guard.py gate_guard_pairs.csv > gate_guard.cs
 OPENBLAS_NUM_THREADS=1 python crossed_gate.py crossed_gate_pairs.csv > crossed_gate.csv
 OPENBLAS_NUM_THREADS=1 python read_direction.py read_direction_pairs.csv > read_direction.csv
 OPENBLAS_NUM_THREADS=1 python trace_compare.py trace_compare_pairs.csv > trace_compare.csv
+OPENBLAS_NUM_THREADS=1 python trace_gates.py trace_gates_pairs.csv > trace_gates.csv
+OPENBLAS_NUM_THREADS=1 python trace_magnitudes.py > trace_magnitudes.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
