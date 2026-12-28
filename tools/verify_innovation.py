@@ -39,11 +39,13 @@ def correlation_column(adjacent, mark):
     return np.concatenate([left, center, right], axis=-1)[..., None]
 
 
-def trial(seeds):
+def trial(seeds, *, incoming_key=.93, incoming_value=-.6):
     n, mark = 192, 63
     t = np.arange(n)
     pulse = (t >= 64) & (t < 124)
     corr = np.where(pulse, -.6, .6)
+    key_corr = np.where(pulse, .93, .98)
+    key_corr[64], corr[64] = incoming_key, incoming_value
     alpha = np.full(n, .995)
     beta = np.where(t == mark, 1., .5)
 
@@ -51,14 +53,16 @@ def trial(seeds):
         return np.stack([np.random.default_rng([s, 197, stream]).standard_normal(shape)
                          for s in seeds])
 
-    key = directions(normal(0, (n, 16)), np.where(pulse, .93, .98))
+    key = directions(normal(0, (n, 16)), key_corr)
     values = np.stack([directions(normal(i, (n, 16)), corr) for i in (1, 2)])
     noise = np.stack([normal(i, (4, 16, 16)) for i in (3, 4)])/4
     predicted = forecasts(key, values, alpha, beta)
     norm = np.linalg.norm(predicted, axis=-1)
     estimated = np.clip((predicted*values).sum(-1)/np.where(norm == 0, 1., norm), -1., 1.)
 
-    deviation = np.stack([np.abs(estimated-corr), estimated*corr <= 0], -1).mean(0)
+    wrong_sign = np.signbit(estimated) != np.signbit(corr)
+    wrong_sign |= (estimated == 0) != (corr == 0)
+    deviation = np.stack([np.abs(estimated-corr), wrong_sign], -1).mean(0)
     stats = np.stack([deviation[:, mark], deviation[:, mark+1], deviation[:, 1:].mean(1)], 1)
 
     columns = full_history(key, beta, alpha, [mark+lag for lag in LAGS])
