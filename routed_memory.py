@@ -1,4 +1,4 @@
-"""Streaming single-mark readout J from experiment 213."""
+"""Streaming single-mark readouts from experiments 213 and 224."""
 import numpy as np
 
 from predicted_memory import PredictedMemory, Recall
@@ -21,11 +21,16 @@ class RoutedMemory:
     def state(self):
         return self._memory.state
 
+    def _read_direction(self, direction, key, beta, first_write):
+        if first_write is None:
+            return direction
+        return np.where(np.asarray(beta)[..., None] == 1., first_write, direction)
+
     def step(self, key, value, *, alpha, beta, mark=False, query=False, noise=None):
         """Write, then optionally return a Recall for this time only.
 
         Noise is added to the read, never to the next write. To avoid storing a
-        second direction, the immediate special read must be requested at the
+        second direction, a gate-dependent read must be requested at the
         corresponding step. An exact zero proposal uses the ordinary read.
         """
         memory = self._memory
@@ -42,6 +47,7 @@ class RoutedMemory:
         proxy = memory.write(key, value, alpha=alpha, beta=beta, mark=mark)
         self._pending = mark
         direction = memory.trace.direction
+        f = None
         if first:
             k, a, b = controls(key, alpha, beta)
             _, use_prediction = decisions(dot(memory.key, k), proxy)
@@ -50,12 +56,27 @@ class RoutedMemory:
             # before it. Rows that chose prediction keep their updated trace.
             direction[~use_prediction] = f[~use_prediction]
             memory.trace.product[~use_prediction] = 0.
-            if query:
-                # Override this read only. Do not replace the persistent trace.
-                direction = np.where(b == 1., f, direction)
         if not query:
             return None
+        # Override this read only. Do not replace the persistent trace.
+        direction = self._read_direction(direction, key, beta, f)
         observed = self.state if noise is None else self.state+noise
         raw = read(observed, memory.key)
         output, fallback = reorient(observed, direction, raw)
         return Recall(raw, output, np.linalg.norm(direction, axis=1), fallback)
+
+
+def orthogonal(direction, key):
+    """Project onto the orthogonal complement of the incoming unit key."""
+    return direction-key*dot(direction, key)[:, None]
+
+
+class ProjectedMemory(RoutedMemory):
+    """Experiment 224, C. Project only the current output at beta >= 0.75.
+
+    Keep the original post-write trace for the next step. This uses the same
+    state as RoutedMemory and has no separate schedule or lag counter.
+    """
+    def _read_direction(self, direction, key, beta, first_write):
+        projected = orthogonal(direction, np.asarray(key, dtype=float))
+        return np.where(np.asarray(beta)[..., None] >= .75, projected, direction)
