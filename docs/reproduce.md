@@ -337,6 +337,7 @@ OPENBLAS_NUM_THREADS=1 python trace_magnitudes.py > trace_magnitudes.csv
 OPENBLAS_NUM_THREADS=1 python split_trace.py split_trace_pairs.csv > split_trace.csv
 OPENBLAS_NUM_THREADS=1 python innovation_trace.py innovation_trace_pairs.csv > innovation_trace.csv
 OPENBLAS_NUM_THREADS=1 python overwrite_stability.py overwrite_stability_pairs.csv > overwrite_stability.csv
+OPENBLAS_NUM_THREADS=1 python transition_trace.py transition_trace_pairs.csv > transition_trace.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

@@ -48,3 +48,22 @@ class TransitionTraceTest(unittest.TestCase):
         np.testing.assert_allclose(np.column_stack(list(primary.values())),
                                    verify_transition.comparisons(reference),
                                    rtol=0., atol=1e-12)
+
+    def test_orthogonality_preserves_the_written_value_at_first_delay(self):
+        from marked_gate import MARK, SIGMA
+
+        seeds = [101, 211, 617]
+        key, value, alpha, _ = model.schedules()
+        key[MARK+1] = 0.
+        for c in model.VALUES:
+            value[MARK+1] = c
+            keys, v, noise = model.sample(seeds, key, value)
+            error = (alpha[MARK+1]-1)*v[:, :, MARK]
+            error += SIGMA*np.einsum('bi,dbij->dbj', keys[:, MARK], noise[:, :, 0])
+            actual, _ = model.condition(seeds, 0., c)
+            np.testing.assert_allclose(actual[:, 0, 0], (error**2).sum(-1).mean(0),
+                                       atol=1e-14, rtol=0.)
+
+    def test_plot_uses_both_correlation_comparisons(self):
+        from tools import plot_transition
+        self.assertEqual(plot_transition.gains().shape, (2, 3, 4, 3))
