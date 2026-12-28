@@ -1,6 +1,6 @@
 # 完全上書きより復元しにくくなる書き込み率
 
-[研究の概要](../README.md) ・ [実験217の計画](protocols/217.md) ・ [実験227の計画](protocols/227.md) ・ [計算式](../moving_row.py) ・ [最小例](../examples/turning_row.py)
+[研究の概要](../README.md) ・ [実験217の計画](protocols/217.md) ・ [実験227の結果](experiments/227.md) ・ [計算式](../moving_row.py) ・ [最小例](../examples/turning_row.py)
 
 指定した値の書き込み係数が消えても、別の値が指定値と相関していれば、その相関を使って一部を復元できる。
 逆に、係数が残っていても、新しい値がその成分を打ち消すと復元できなくなる。

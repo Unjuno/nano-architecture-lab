@@ -413,3 +413,39 @@ class ReportTablesTest(unittest.TestCase):
                     check(cell, f'intervene {name} b={b} {field}_minus_P')
         self.assertEqual(len(seen), 105)
         self.assertEqual(values().shape, (3, 12, 3))
+
+    def test_row_turn(self):
+        _, table = read_tables(227, 'row_turn.csv')
+        note = (ROOT / 'docs' / 'experiments' / '227.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|(17|24|64)\|', s)]
+        self.assertEqual(len(rows), 45)
+        from tools.plot_row_turn import PATHS, WIDTHS, illustration, values
+        from examples.turning_row import example
+        for gate, _, risk in example():
+            self.assertAlmostEqual(risk, illustration(gate))
+        checks = set()
+        for i, (p, name) in enumerate((p, name) for p in WIDTHS for name in PATHS):
+            label = f'p={p} {name}'
+            first, conditions, points = rows[i::15]
+            for row in (first, conditions, points):
+                self.assertEqual(row[:2], [str(p), name])
+            means = ('half', 'three_quarters', 'full', 'peak', 'full_worse', 'probability')
+            self.assertEqual(first[2:], [f"{float(table[label, k]['mean']):.6f}" for k in means])
+            control = next(s for s in note.splitlines() if s.startswith('|'+name+'|'))
+            self.assertEqual(control.split('|')[4], f"{float(table[label, 'peak_rate']['mean']):.6f}")
+            for row, fields in [(conditions, ('full_minus_half', 'chance', 'calibration')),
+                                (points, ('peak_minus_half', 'peak_minus_three', 'peak_minus_full'))]:
+                for cell, metric in zip(row[2:], fields, strict=True):
+                    key = label+' '+metric
+                    if cell == '—':
+                        self.assertNotIn(('primary', key), table)
+                        continue
+                    record = table['primary', key]
+                    self.check_interval(cell, {k: 1000*float(record[k])
+                                               for k in ('mean', 'joint_lower', 'joint_upper')})
+                    checks.add(key)
+        self.assertEqual(len(checks), 84)
+        effects = values()
+        self.assertEqual(effects.shape, (15, 3))
+        self.assertEqual((effects[:, 2] < 0.).sum(), 2)
+        self.assertEqual((effects[:, 1] > 0.).sum(), 8)

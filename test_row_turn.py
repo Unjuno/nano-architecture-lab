@@ -99,3 +99,26 @@ class RowTurnTest(unittest.TestCase):
         for first, second in zip(m, check.summaries(y), strict=True):
             self.assertEqual(list(first), list(second))
             np.testing.assert_allclose(list(first.values()), list(second.values()), atol=1e-12, rtol=0.)
+
+    def test_shared_innovation_at_each_peak_cancels_the_negative_correlation(self):
+        """Post-analysis identity from experiment 227, tested by direct least squares."""
+        rng = np.random.default_rng(1227)
+        for alpha, a in ((.9, .5), (.995, .93), (1., .8)):
+            n, d, p = 12, 5, 9
+            old = rng.normal(size=(n, d, p))
+            h, xi = [unit(rng.normal(size=(n, p))) for _ in range(2)]
+            xi = unit(xi-dot(xi, h)[:, None]*h)
+            marked = unit(rng.normal(size=(n, d)))
+            state = write_with_prediction(old, marked, h, alpha=.995, beta=1.)[0]
+            tangent = rng.normal(size=marked.shape)
+            k = a*marked+np.sqrt(1.-a*a)*unit(tangent-dot(tangent, marked)[:, None]*marked)
+            turn = rotation(state, k)
+            z = turn.outside(xi)
+            expected = dot(turn.axis, h)**2*dot(z, z)/(dot(turn.axis, xi)**2+dot(z, z))
+            for r in (-.95, -.6, -.3, -.01):
+                v = r*h+np.sqrt(1.-r*r)*xi
+                rate = peak_rate(a, r, alpha=alpha)
+                updated = write_with_prediction(state, k, v, alpha=alpha, beta=rate)[0]
+                actual = [np.linalg.lstsq(m.T, target, rcond=None)[1].item()
+                          for m, target in zip(updated, h, strict=True)]
+                np.testing.assert_allclose(actual, expected, rtol=0., atol=1.e-13)
