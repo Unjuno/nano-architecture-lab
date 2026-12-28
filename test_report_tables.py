@@ -333,3 +333,41 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(effects.shape, (3, 8, 3))
         self.assertEqual((effects[..., 1] > 0).sum(axis=1).tolist(), [8, 1, 6])
         self.assertEqual((effects[..., 2] < 0).sum(axis=1).tolist(), [0, 7, 2])
+
+    def test_term_retention(self):
+        _, archive = read_tables(220, 'term_retention.csv')
+        note = (ROOT / 'docs' / 'experiments' / '220.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 30)
+        seen = set()
+
+        def check(cell, name):
+            row = archive['primary', name]
+            self.check_interval(cell, {k: 1000*float(row[k]) for k in ('mean', 'joint_lower', 'joint_upper')})
+            seen.add(name)
+
+        for field in ('F_minus_H', 'H_minus_T'):
+            line, = [s for s in note.splitlines() if s.startswith('|'+field.replace('_minus_', ' − ')+'|')]
+            check(line.strip('|').split('|')[1], 'first '+field)
+        groups = [('middle', '2〜7'), ('late', '8、32、128'),
+                  ('dense', '1〜8'), ('sparse', '1、8、32、128')]
+        for start, (fields, means) in enumerate([
+                ('H D K T O', True), ('H_minus_T H_minus_D K_minus_T', False),
+                ('H_minus_K D_minus_T interaction', False), ('T_minus_O', False),
+                ('J1 J5 M H D K O', True), ('J1_minus_H M_minus_H M_minus_D', False),
+                ('M_minus_K M_minus_O', False), ('J5_minus_H J5_minus_K J5_minus_J1', False)]):
+            periods = groups[:2] if start < 4 else groups[2:3] if start == 7 else groups[2:]
+            tags = [(c, *t) for c in ('0.5', '1.0') for t in periods]
+            for (c, period, text), row in zip(tags, rows[4*start:4*start+4], strict=True):
+                label = f'c={c} {period}'
+                self.assertEqual(row[:2], [c, text])
+                for cell, field in zip(row[2:], fields.split(), strict=True):
+                    if means:
+                        self.assertEqual(cell, f"{float(archive[label, field]['mean']):.6f}")
+                    else:
+                        check(cell, label+' '+field)
+        self.assertEqual(len(seen), 56)
+        from tools.plot_term_retention import values
+        effects = values()
+        self.assertEqual(effects.shape, (2, 5, 3))
+        self.assertTrue((effects[0, 1:, 1] > 0.).all())
