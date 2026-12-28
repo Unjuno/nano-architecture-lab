@@ -34,7 +34,7 @@ def policies(scores, threshold, linear, quadratic):
 
 
 def observations(records, scale, high, policy, thresholds, seeds, *,
-                 evaluate=policies, score_fn=None, include_draw=False):
+                 evaluate=policies, score_fn=None, include_draw=False, audit=None):
     start = 0
     for n, record in records:
         if record is not None:
@@ -47,7 +47,10 @@ def observations(records, scale, high, policy, thresholds, seeds, *,
                 if 0 < k < len(j):
                     indices = (draw, j) if include_draw else j
                     scores = gates[0, j] if score_fn is None else score_fn(record, indices)
-                    result = evaluate(scores, thresholds[0], *(v[rows] for v in values))
+                    inputs = (scores, thresholds[0], *(v[rows] for v in values))
+                    result = evaluate(*inputs)
+                    if audit is not None:
+                        audit(seeds[start+i], *inputs)
                     yield seeds[start+i], k, len(j)-k, *result
         start += n
 

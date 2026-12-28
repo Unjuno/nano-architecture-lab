@@ -51,7 +51,7 @@ def simulate(keys, values, weights, local, gain):
 
 
 def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82),
-           *, with_corr=False):
+           *, with_corr=False, falling_pulse_only=False):
     if len(streams) < 2:
         raise ValueError("expected at least two draws")
     inputs = []
@@ -65,10 +65,16 @@ def sample(seeds, scales, levels, training, evaluator=simulate, streams=(46, 82)
             draws.append(raw[idx])
         values = chain(np.concatenate(draws), np.tile(corr, (len(draws), 1)))
         draws = np.split(values, len(draws))
-        for j, (before, after) in enumerate((RHOS, RHOS[::-1])):
-            keys = trajectories(seed, before, after, BATCH, AGES, durations=(LENGTH, PULSE))
+        # Durations and directions share innovations but have independent states.
+        # A pulse-only experiment can omit the other trajectories before replay.
+        directions = (RHOS,) if falling_pulse_only else (RHOS, RHOS[::-1])
+        durations = (PULSE,) if falling_pulse_only else (LENGTH, PULSE)
+        for j, (before, after) in enumerate(directions):
+            keys = trajectories(seed, before, after, BATCH, AGES, durations=durations)
             paths = keys[:, :, idx].reshape(-1, LENGTH, 16)
-            indices = np.indices((2, len(AGES), len(idx))).reshape(3, -1)
+            indices = np.indices((len(durations), len(AGES), len(idx))).reshape(3, -1)
+            if falling_pulse_only:
+                indices[0] = PATTERNS.index('pulse')
             dest = np.column_stack([np.full(len(paths), i), np.full(len(paths), j),
                                     indices[0], indices[1]])
             inputs.append((dest, paths, *(x[indices[2]] for x in (*draws, w, local, gain))))

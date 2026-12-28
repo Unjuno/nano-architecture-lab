@@ -16,6 +16,7 @@ CHAPTERS = {
     149: '誤差の曲率とシード内比較',
     171: '引き下げ幅の順位と割当',
     187: '見送り、均等化、連続最適化',
+    197: '指定した値の保持と出力ゲート',
 }
 
 
@@ -27,16 +28,23 @@ def render():
     lines = ['# Gated DeltaNet 実験一覧', '',
              '[研究の概要](../../README.md) ・ [再現環境と全コマンド](../reproduce.md)', '',
              '各ページ末尾から実装、テスト、出力表を開けます。番号は実験順です。', '']
-    for number, path in enumerate(pages(), 1):
-        if path.stem != f'{number:03}':
-            raise ValueError(f'expected experiment {number} before {path.name}')
+    plans = {int(p.stem): p for p in (NOTES.parent / 'protocols').glob('[0-9][0-9][0-9].md')}
+    results = {int(p.stem): p for p in pages()}
+    for number in range(1, max(plans.keys() | results.keys())+1):
+        if number not in plans and number not in results:
+            raise ValueError(f'missing experiment {number}')
         if number in CHAPTERS:
             lines.extend([f'## {CHAPTERS[number]}', ''])
+        complete = number in results
+        path = results[number] if complete else plans[number]
         heading = path.read_text().splitlines()[0]
-        if not heading.startswith(f'# {number:02}　'):
+        prefix = f'# {number:02}　' if complete else f'# 実験{number}の事前計画　'
+        if not heading.startswith(prefix):
             raise ValueError(f'unexpected heading in {path.name}')
-        title = heading.split('　', 1)[1]
-        lines.append(f'- [{number:02}　{title}]({path.name})')
+        title = heading[len(prefix):]
+        link = path.name if complete else '../protocols/'+path.name
+        status = '' if complete else '（事前計画）'
+        lines.append(f'- [{number:02}　{title}]({link}){status}')
         next_number = number+1
         if next_number in CHAPTERS:
             lines.append('')
