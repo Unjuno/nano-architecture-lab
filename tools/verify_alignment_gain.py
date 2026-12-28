@@ -39,6 +39,12 @@ def direct(mapping, values, noise, r):
     proxies = np.concatenate([(clipped-r[:, None])**2, (raw[..., [0, 2]]-r[:, None])**2, theory,
                               abs(a)[..., None], (a < 0.)[..., None], abs(raw[..., 1:]) > 1.,
                               (length == 0.)[..., None]], -1)
+    return proxies[:, :, 1:].mean((0, 2)), output_errors(mapping, values, noise, clipped)
+
+
+def output_errors(mapping, values, noise, clipped):
+    """Evaluate four proxy streams and one exact control using SVD readouts."""
+    width = values.shape[-1]
     # One full-history coefficient column per method. Attach exact h as a fifth control.
     columns = correlation_column(np.moveaxis(clipped, -1, -2), 63)[..., 0].swapaxes(-1, -2)
     proposals = mapping.state @ columns[:, :, None]
@@ -56,7 +62,7 @@ def direct(mapping, values, noise, r):
     z /= np.maximum(1., np.linalg.norm(z, axis=-2, keepdims=True))
     error = np.concatenate([e, z], -1)-values[:, :, None, 63, :, None]
     output = np.concatenate([(error**2).sum(-2), ((proposals-h)**2).sum(-2)], -1)
-    return proxies[:, :, 1:].mean((0, 2)), output.mean(0)
+    return output.mean(0)
 
 
 def trial(seeds, widths=DIMS):
