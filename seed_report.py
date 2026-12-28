@@ -6,7 +6,7 @@ import numpy as np
 from paired_intervals import simultaneous
 
 
-def report(out, pairs_out, seeds, primary, descriptive, *, rng_seed):
+def report(out, pairs_out, seeds, primary, descriptive, *, rng_seed, count_repeats=False):
     """Primary and descriptive entries must have one scalar per independent seed."""
     identifiers = np.asarray(seeds)
     if identifiers.ndim != 1 or len(identifiers) != len(np.unique(identifiers)):
@@ -21,7 +21,8 @@ def report(out, pairs_out, seeds, primary, descriptive, *, rng_seed):
     if not primary:
         raise ValueError('declare at least one primary contrast')
     sample = np.stack([check(x) for x in primary.values()], axis=1)
-    mean, se, lower, upper, factor = simultaneous(sample, rng_seed)
+    mean, se, lower, upper, factor = simultaneous(
+        sample, rng_seed, count_repeats=count_repeats)
     pairs = csv.writer(pairs_out, lineterminator='\n')
     pairs.writerow(['seed', *primary])
     pairs.writerows([seed, *row] for seed, row in zip(identifiers, sample, strict=True))

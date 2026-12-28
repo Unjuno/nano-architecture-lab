@@ -2,11 +2,21 @@
 import numpy as np
 
 
-def simultaneous(values, rng_seed, *, draws=20000, chunk=100):
+def _counted_means(centered, indices):
+    """Reuse repeated seed rows without creating a draws × seeds × metrics array."""
+    n = len(centered)
+    offset = np.arange(len(indices))[:, None]*n
+    counts = np.bincount((indices+offset).ravel(), minlength=indices.size).reshape(indices.shape)
+    return (counts @ centered)/n
+
+
+def simultaneous(values, rng_seed, *, draws=20000, chunk=100, count_repeats=False):
     """Return mean, standard error, lower, upper and the common max-|t| multiplier.
 
     Each resample uses the same indices for every column. Scale deviations by
     the standard errors of the original sample, including zero for constants.
+    Counting repeated indices reduces memory for wide panels. It changes the
+    floating-point summation order, so earlier experiments retain direct indexing.
     """
     x = np.asarray(values, dtype=float)
     if (x.ndim != 2 or len(x) < 2 or not x.shape[1] or not np.isfinite(x).all()
@@ -23,6 +33,10 @@ def simultaneous(values, rng_seed, *, draws=20000, chunk=100):
     for start in range(0, draws, chunk):
         block = maxima[start:start+chunk]
         indices = rng.integers(len(x), size=(len(block), len(x)))
-        block[:] = np.abs(centered[indices].mean(1)).max(1)
+        if count_repeats:
+            sampled = _counted_means(centered, indices)
+        else:
+            sampled = centered[indices].mean(1)
+        block[:] = np.abs(sampled).max(1)
     multiplier = np.quantile(maxima, .95)
     return mean, se, mean-multiplier*se, mean+multiplier*se, multiplier

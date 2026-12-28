@@ -29,3 +29,18 @@ class SeedReportTest(unittest.TestCase):
         self.assertEqual(float(table[1]['joint_upper']), 1.)
         self.assertEqual(table[2]['joint_lower'], '')
         self.assertEqual(table[2]['scope'], '1')
+
+    def test_counting_preserves_seed_records_and_contrasts(self):
+        x = np.random.default_rng(44).normal(size=(31, 8))
+        primary = {str(i): column for i, column in enumerate(x.T)}
+
+        def output(flag):
+            out, pairs = io.StringIO(), io.StringIO()
+            report(out, pairs, range(len(x)), primary, {}, rng_seed=122, count_repeats=flag)
+            out.seek(0)
+            numbers = [[float(v) for v in row[3:]] for row in list(csv.reader(out))[1:]]
+            return pairs.getvalue(), numbers
+
+        direct, counted = output(False), output(True)
+        self.assertEqual(direct[0], counted[0])
+        np.testing.assert_allclose(direct[1], counted[1], rtol=1e-12, atol=1e-14)
