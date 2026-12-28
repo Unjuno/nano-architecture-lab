@@ -326,6 +326,7 @@ OPENBLAS_NUM_THREADS=1 python continuous_width_replication.py phase_levels.csv b
 OPENBLAS_NUM_THREADS=1 python midpoint_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_width_pairs.csv < tail_scale.csv > midpoint_width.csv
 OPENBLAS_NUM_THREADS=1 python width_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_direction_pairs.csv < tail_scale.csv > width_direction.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
+OPENBLAS_NUM_THREADS=1 python marked_gate.py marked_gate_pairs.csv > marked_gate.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
