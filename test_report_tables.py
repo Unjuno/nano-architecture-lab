@@ -87,3 +87,34 @@ class ReportTablesTest(unittest.TestCase):
             for row in intervals:
                 metric = row[0].replace(' − ', '_minus_')
                 self.check_interval(row[1+i], archive['primary', f'beta={beta} {metric}'])
+
+    def check_panels(self, number, filename, fields, contrasts, timeline):
+        entries, archive = read_tables(number, filename)
+        self.assertEqual(len(entries), 8*(len(contrasts)+2))
+        for i in range(8):
+            sigma = '0.03' if i < 4 else '0.30'
+            label = CASES[i % 4]+' sigma='+sigma
+            scores, *effects, history = entries[i::8]
+            for row in (scores, *effects, history):
+                self.assertEqual(row[:2], [sigma, LABELS[i % 4]])
+
+            def mean(key, lag='all'):
+                return float(archive[f'{label} lag={lag}', key]['mean'])
+
+            self.assertEqual(scores[2:], [f'{mean(k):.6f}' for k in fields])
+            for row, keys in zip(effects, contrasts, strict=True):
+                for value, key in zip(row[2:], keys, strict=True):
+                    self.check_interval(value, archive['primary', label+' '+key])
+            left, right = timeline
+            gaps = [mean(left, t)-mean(right, t) for t in (1, 8, 32, 128)]
+            self.assertEqual(history[2:], [f'{d:+.6f}'.replace('-', '−') for d in gaps])
+
+    def test_length_exchange(self):
+        self.check_panels(212, 'length_exchange.csv', 'EARXFP',
+                          [('X_minus_E', 'numerator_minus_denominator'),
+                           ('numerator', 'denominator'), ('E_minus_F', 'E_minus_P', 'F_minus_P')],
+                          'EF')
+        from tools.plot_readout import values
+        data = values(ROOT / 'length_exchange.csv', [('numerator', -1), ('denominator', -1),
+                                                      ('E_minus_F', 1)])
+        self.assertEqual(data.shape, (3, 8, 3))
