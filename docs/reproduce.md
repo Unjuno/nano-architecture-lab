@@ -10,7 +10,7 @@ Python 3.12 と NumPy 2.3.5 で検証しました。標準の実行には NumPy 
 
 各実験のページ末尾に、実装・テスト・出力表とその実験のコマンドがあります。
 入力の CSV はリポジトリに収録しているため、前の実験をすべて実行する必要はありません。
-[実験番号で実行するツール](../tools/reproduce.py)は、一時ディレクトリに入力をコピーし、その実験の出力を最初から生成します。収録CSVの各セルと文字列で照合し、不一致なら最初に異なる行・列と値を表示します。元のCSVには書き込みません。
+[実験番号で実行するツール](../tools/reproduce.py)は、その実験に必要な入力だけを一時ディレクトリにコピーし、その実験の出力を最初から生成します。収録CSVの各セルと文字列で照合し、不一致なら最初に異なる行・列と値を表示します。元のCSVには書き込みません。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -26,6 +26,17 @@ python tools/reproduce.py 1
 python -m pip install matplotlib
 python tools/reproduce.py 6 --keep run-06 --figures
 ```
+
+実験ページに図がある場合、`--figures` は再計算した表から図を生成します。追試と初回を比較する実験198では、初回の収録表も読み込みます。
+計算を省いて収録表から図だけを作る場合には `--figures-only` と `--keep` を組み合わせます。
+次の例では実験207の図を `fig-207/energy_gate.png` に生成します。日本語の図には Noto Sans CJK JP が必要です。
+
+```sh
+python tools/reproduce.py 207 --figures-only --keep fig-207
+```
+
+いずれの方法でも元の PNG は上書きしません。生成ファイルの名前と PNG の識別子を確認します。
+`--figures-only` は数値の再検証を行いません。図がない番号を指定したときは、計算を始める前にお知らせします。
 
 ## 同時区間の計算
 

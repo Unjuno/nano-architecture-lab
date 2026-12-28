@@ -85,4 +85,5 @@ python tools/reproduce.py 1
 
 数字を実験番号に置き換えると、収録データを上書きせずに別の実験も照合できます。
 `python -m examples.compact_recall` で実験207、`python -m examples.marked_recall` で実験201の先頭128シードを試せます。
+冒頭の図だけを収録表から再生成するには、Matplotlib と Noto Sans CJK JP を用意して `python tools/reproduce.py 207 --figures-only --keep fig-207` を実行します。
 各実験の末尾にコード、テスト、CSV、実行コマンドがあります。全テストの実行と個別の依存関係は[再現手順](docs/reproduce.md)にまとめています。
