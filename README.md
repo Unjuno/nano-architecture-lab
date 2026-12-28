@@ -49,8 +49,8 @@ Python 3.12 と NumPy を使います。リポジトリのルートから次を�
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest test_lab
-python lab.py > /tmp/nano-lab-01.csv
-diff -u results.csv /tmp/nano-lab-01.csv
+python tools/reproduce.py 1
 ```
 
+数字を実験番号に置き換えると、収録データを上書きせずに別の実験も照合できます。
 各実験の末尾にコード、テスト、CSV、実行コマンドがあります。全テストの実行と個別の依存関係は[再現手順](docs/reproduce.md)にまとめています。

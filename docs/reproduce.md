@@ -10,13 +10,21 @@ Python 3.12 と NumPy 2.3.5 で検証しました。標準の実行には NumPy 
 
 各実験のページ末尾に、実装・テスト・出力表とその実験のコマンドがあります。
 入力の CSV はリポジトリに収録しているため、前の実験をすべて実行する必要はありません。
-実験01を収録済みのファイルに上書きせずに照合するには、次を実行します。
+[実験番号で実行するツール](../tools/reproduce.py)は、一時ディレクトリに入力をコピーし、その実験の出力を最初から生成します。収録CSVの各セルと文字列で照合し、不一致なら最初に異なる行・列と値を表示します。元のCSVには書き込みません。
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest test_lab
-python lab.py > /tmp/nano-lab-01.csv
-diff -u results.csv /tmp/nano-lab-01.csv
+python tools/reproduce.py 1
+```
+
+番号を置き換えると別の実験を選べます。複数の出力があればすべて比較します。既定では図を省き、CSVの改行コードと引用符の有無は区別しません。丸めによる差も報告します。終了コードは一致が0、不一致が1、実行エラーが2です。
+
+再計算したファイルを手元に残す場合は `--keep` で新規ディレクトリを指定してください。例えば実験06で図も作るには次を実行します。図の内容は自動比較の対象外です。
+
+```sh
+python -m pip install matplotlib
+python tools/reproduce.py 6 --keep run-06 --figures
 ```
 
 ## 全実験のコマンド
