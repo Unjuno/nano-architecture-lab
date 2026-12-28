@@ -163,3 +163,45 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(len(seen), 23)
         from tools.plot_route_timing import values
         self.assertEqual(values().shape, (4, 4, 3))
+
+    def test_first_components(self):
+        _, archive = read_tables(218, 'first_components.csv')
+        note = (ROOT / 'docs' / 'experiments' / '218.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|\d', s)]
+        self.assertEqual(len(rows), 36)
+        seen = set()
+
+        def check(cell, key):
+            self.check_interval(cell, archive['primary', key])
+            seen.add(key)
+
+        def mean(scope, field):
+            return f"{float(archive[scope, field]['mean']):.6f}"
+
+        for i, b in enumerate(('0.50', '0.75', '0.90', '0.99', '1.00')):
+            scores, *changes = rows[i:20:5]
+            name = 'b='+b
+            self.assertEqual(scores, [b, *(mean(name+' lag=1', k) for k in 'FHNT')])
+            keys = [('F_minus_T', 'unit_F_minus_T'), ('prior', 'latest'),
+                    ('prior_minus_latest', 'interaction')]
+            for row, fields in zip(changes, keys, strict=True):
+                self.assertEqual(row[0], b)
+                for cell, k in zip(row[1:], fields, strict=True):
+                    check(cell, name+' '+k)
+        for j, c in enumerate(('0.5', '1.0')):
+            name = 'b=1.00 c='+c
+            for t, row in enumerate(rows[20:27], 2):
+                self.assertEqual(row[0], str(t))
+                check(row[1+j], name+f' lag={t} F_minus_T')
+            for t, row in enumerate(rows[27:]):
+                self.assertEqual(row[0], str(t))
+                self.assertEqual(row[1+j*2], mean(name+' average', f'J{t}'))
+                if t < 2:
+                    self.assertEqual(row[2+j*2], '—')
+                else:
+                    check(row[2+j*2], name+f' J{t}_minus_J1')
+        self.assertEqual(len(seen), 58)
+        from tools.plot_first_components import values
+        split, series = values()
+        self.assertEqual(split.shape, (2, 5, 3))
+        self.assertEqual(series.shape, (2, 8, 3))
