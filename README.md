@@ -2,7 +2,7 @@
 
 再帰状態に何が残り、書き込みゲートと出力ゲートがそれぞれ何を変えるかを、単一ヘッドの合成系列で検証しています。
 
-[実験一覧](docs/experiments/README.md) ・ [再現手順](docs/reproduce.md) ・ [基本実装](lab.py) ・ [ライセンス](LICENSE)
+[実験一覧](docs/experiments/README.md) ・ [再現手順](docs/reproduce.md) ・ [再計算の照合記録](docs/replication_audit.md) ・ [基本実装](lab.py) ・ [ライセンス](LICENSE)
 
 ## 1件を指定して後で読み出す
 

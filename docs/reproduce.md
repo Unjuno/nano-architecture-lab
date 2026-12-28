@@ -1,6 +1,6 @@
 # 実験を再現する
 
-[研究の概要](../README.md) ・ [実験一覧](experiments/README.md)
+[研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再計算した表と照合範囲](replication_audit.md)
 
 Python 3.12 と NumPy 2.3.5 で検証しました。標準の実行には NumPy を使います。
 既存の図の再生成には Matplotlib、個別に記載した別解法での検算には SciPy を使います。
