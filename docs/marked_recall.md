@@ -1,6 +1,6 @@
 # 書き込み時に1件を指定して後で読み出す
 
-[研究の概要](../README.md) ・ [実装](../predicted_memory.py) ・ [実行例](../examples/predicted_recall.py) ・ [テスト](../test_predicted_memory.py)
+[研究の概要](../README.md) ・ [実験のまとめ](marked_results.md) ・ [実装](../predicted_memory.py) ・ [実行例](../examples/predicted_recall.py) ・ [テスト](../test_predicted_memory.py)
 
 `PredictedMemory` は[実験204](experiments/204.md)の R を1件ずつ実行する。
 [実験207](experiments/207.md)の `CompactMemory` では、指定キーのコピーも省き、出力の長さも補正する。
