@@ -325,6 +325,7 @@ OPENBLAS_NUM_THREADS=1 python continuous_width.py phase_levels.csv block_levels.
 OPENBLAS_NUM_THREADS=1 python continuous_width_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv continuous_width_replication_pairs.csv < tail_scale.csv > continuous_width_replication.csv
 OPENBLAS_NUM_THREADS=1 python midpoint_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_width_pairs.csv < tail_scale.csv > midpoint_width.csv
 OPENBLAS_NUM_THREADS=1 python width_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_direction_pairs.csv < tail_scale.csv > width_direction.csv
+OPENBLAS_NUM_THREADS=1 python paired_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv paired_width_pairs.csv paired_width_inputs.csv < tail_scale.csv > paired_width.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 OPENBLAS_NUM_THREADS=1 python marked_gate.py marked_gate_pairs.csv > marked_gate.csv
 OPENBLAS_NUM_THREADS=1 python gate_guard.py gate_guard_pairs.csv > gate_guard.csv

@@ -101,3 +101,34 @@ class PairedWidthTest(unittest.TestCase):
         np.testing.assert_array_equal(dest[mask], subset)
         for i, (full, partial) in enumerate(zip(terms, selected, strict=True)):
             np.testing.assert_array_equal(full[:, mask] if i == 1 else full[mask], partial)
+
+    def test_clipped_output_replay_matches_coefficient_policies(self):
+        from importlib.util import find_spec
+        if not find_spec('scipy'):
+            self.skipTest('SciPy is optional for independent replay')
+        from tools.verify_width_outputs import direct
+
+        rng = np.random.default_rng(619)
+        column = np.tile(np.arange(6), 2)
+        draw = np.repeat([0, 1], 6)
+        gates = np.tile([.9, .8, .7, .6, .2, .15], 2)
+        upper = rng.uniform(.65, 1.8, (len(gates), 4))
+        lower = upper-rng.uniform(.2, .5, upper.shape)
+        step = .25
+        power = rng.uniform(.1, 1., upper.shape)
+        target = rng.uniform(0., 1., upper.shape)
+        forecast = power*(upper-rng.uniform(.01, .15, upper.shape))
+        weight = rng.random(upper.shape)
+        weight[1::2, 0] = 0.
+        shift = step*(lower-upper)
+        q = (weight*power*shift**2).sum(1)/weight.sum(1)
+
+        def linear(signal):
+            return (2*weight*shift*(power*upper-signal)).sum(1)/weight.sum(1)
+
+        scores = np.array([gates, np.zeros(len(gates)), linear(forecast), q])
+        expected = model.policies((scores, draw, column), .5, linear(target), q)
+        measured = direct(gates, gates > .5, column, lower, upper, weight,
+                          power, target, forecast, step)
+        np.testing.assert_allclose(measured, expected, atol=1e-14, rtol=0.)
+        self.assertGreater(measured[5], 0)
