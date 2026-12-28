@@ -62,7 +62,8 @@ def score(plan, observed, target):
     return np.stack([*losses, gate, path, abs(gate-gate[::-1])], -1)
 
 
-def stream(keys, values, noise, corr, alpha, beta, measure, *, mark=MARK, lags=LAGS):
+def stream(keys, values, noise, corr, alpha, beta, measure, *, mark=MARK, lags=LAGS,
+           tracker=MarkedMoments):
     """Read the same clean state at each requested delay without modifying it."""
     count, length, dim = keys.shape
     if (len(set(lags)) != len(lags) or min(lags) < 0 or mark < 0
@@ -70,7 +71,7 @@ def stream(keys, values, noise, corr, alpha, beta, measure, *, mark=MARK, lags=L
         raise ValueError('invalid observation times')
     lookup = {mark+delay: i for i, delay in enumerate(lags)}
     state = np.zeros((2*count, dim, values.shape[-1]))
-    moments = MarkedMoments(count, dim)
+    moments = tracker(count, dim)
     scores = [None]*len(lags)
     for t, key in enumerate(keys.transpose(1, 0, 2)):
         moments.push(key, corr=corr[t], alpha=alpha[t], beta=beta[t], mark=t == mark)

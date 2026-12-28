@@ -14,7 +14,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGNS = {198: ('gate_guard', 619400), 199: ('crossed_gate', 627800),
-           200: ('read_direction', 636200)}
+           200: ('read_direction', 636200), 201: ('trace_compare', 644600)}
 
 
 def length(x):
@@ -81,7 +81,28 @@ def crossed(key, h, base, state, noise, truth):
     return np.stack(by_sigma, 1)
 
 
+def trace_losses(key, h, base, state, noise, truth, write_column):
+    y = state+.03*noise
+    linear = np.linalg.solve(base+.03**2*np.eye(16), h)
+    outputs, missing = [], []
+    for q in (key, write_column, h, linear):
+        value = (q.swapaxes(1, 2) @ y)[..., 0, :]
+        if not outputs:
+            outputs.append(value)
+            continue
+        size = length(value)
+        missing.append(size == 0)
+        unit = np.divide(value, size[..., None], out=np.zeros_like(value), where=size[..., None] > 0)
+        outputs.append(np.where((size == 0)[..., None], outputs[0], unit*length(outputs[0])[..., None]))
+    losses = [length(x-truth)**2 for x in outputs]
+    distances = [length(outputs[i+1]-outputs[i]) for i in range(3)]
+    return np.stack([*losses, *distances, *missing], -1).mean(0)
+
+
 def trial(number, seeds):
+    if number == 201:
+        observations = full_observations(seeds, with_write=True)
+        return np.stack([trace_losses(*args) for args in observations], 1)
     return np.stack([crossed(*args) if number == 199 else standard(number, *args)
                      for args in full_observations(seeds)], 1)
 
@@ -94,12 +115,15 @@ def contrasts(number, data):
     if number == 199:
         v = average[:, 1, 4]
         return np.stack([v, v-average[:, 1, 5], average[:, 2, 5]-average[:, 1, 5]], 1)
+    if number == 201:
+        key, write, corr, linear = average.T[:4]
+        return np.stack([key-write, write-corr, key-linear, .2*key+.8*linear-corr], 1)
     return np.column_stack([data[..., 0]-data[..., 1], average[:, 2]-average[:, 1]])
 
 
 def verify(number, folder=ROOT):
     name, start = DESIGNS[number]
-    seeds = range(start, start+8192)
+    seeds = range(start, start+(16384 if number == 201 else 8192))
     data = np.concatenate([trial(number, seeds[i:i+64]) for i in range(0, len(seeds), 64)])
     with (folder / (name+'_pairs.csv')).open() as stream:
         pairs = list(csv.DictReader(stream))

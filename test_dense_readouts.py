@@ -8,6 +8,7 @@ import crossed_gate
 import gate_guard
 import marked_gate
 import read_direction
+import trace_compare
 from tools import plot_direction, plot_marked_gate
 
 
@@ -23,7 +24,7 @@ class ReadoutDataTest(unittest.TestCase):
         seeds = [7, 17, 31, 437]
         np.testing.assert_allclose(marked_gate.trial(seeds), verify_marked_gate.trial(seeds),
                                    atol=1e-12, rtol=0)
-        for number, method in enumerate((gate_guard, crossed_gate, read_direction), 198):
+        for number, method in enumerate((gate_guard, crossed_gate, read_direction, trace_compare), 198):
             with self.subTest(experiment=number):
                 data = method.trial(seeds)
                 expected = verify_readouts.trial(number, seeds)

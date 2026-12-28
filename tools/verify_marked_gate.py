@@ -40,7 +40,7 @@ def directions(raw, rho):
     return result
 
 
-def full_observations(seeds):
+def full_observations(seeds, *, with_write=False):
     """Yield a full-history reference read for each of the four delays."""
     time = np.arange(192)
     pulse = (time >= 64) & (time < 124)
@@ -62,7 +62,8 @@ def full_observations(seeds):
     truth = values[:, :, mark]
     for t, w in enumerate(columns):
         h = w @ gram[:, mark:mark+1]
-        yield key, h, w @ gram @ w.swapaxes(1, 2), w @ values, noises[:, :, t], truth
+        result = (key, h, w @ gram @ w.swapaxes(1, 2), w @ values, noises[:, :, t], truth)
+        yield (*result, w[:, :, mark:mark+1]) if with_write else result
 
 
 def trial(seeds):
