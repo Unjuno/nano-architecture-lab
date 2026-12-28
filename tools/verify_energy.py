@@ -43,7 +43,12 @@ def scoring(y, key, truth, h, proxy, cov):
     return np.stack(loss+info, axis=-1).mean(0)
 
 
-def trial(seeds):
+def observed(state, noise, key, truth, h, proxy, base):
+    cov = base+.03**2*np.eye(16)
+    return scoring(state+.03*noise, key, truth, h, proxy, cov)
+
+
+def trial(seeds, *, measure=observed):
     time = np.arange(192)
     pulse = (time >= 64) & (time < 124)
     corr = np.where(pulse, -.6, .6)
@@ -68,10 +73,8 @@ def trial(seeds):
         products = correlation_column(estimated, 63)
         terms = []
         for t, w in enumerate(full_history(keys, beta, alpha, [64, 71, 95, 191])):
-            cov = w @ gram @ w.swapaxes(1, 2)+.03**2*np.eye(16)
-            y = w @ values+.03*errors[:, :, t]
-            terms.append(scoring(y, keys[:, 63], values[:, :, 63], w @ gram[:, 63:64],
-                                 w @ products, cov))
+            terms.append(measure(w @ values, errors[:, :, t], keys[:, 63], values[:, :, 63],
+                                 w @ gram[:, 63:64], w @ products, w @ gram @ w.swapaxes(1, 2)))
         panels.append(np.stack(terms, 1))
     return np.stack(panels, 1)
 

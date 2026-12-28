@@ -30,7 +30,11 @@ def evaluate(moments, predicted, observed, target):
     return np.stack([*errors, *diagnostics], axis=-1).mean(0)
 
 
-def replay(keys, values, noise, corr, alpha, beta):
+def observe(moments, predicted, state, noise, target):
+    return evaluate(moments, predicted, state+SIGMA*noise, target)
+
+
+def replay(keys, values, noise, corr, alpha, beta, *, measure=observe):
     n, length, dim = keys.shape
     width = values.shape[-1]
     truth = MarkedMoments(n, dim)
@@ -42,9 +46,10 @@ def replay(keys, values, noise, corr, alpha, beta):
         memory.write(np.tile(k, (2, 1)), values[:, :, t].reshape(2*n, width), **controls)
         truth.push(k, corr=corr[t], **controls)
         if t-MARK in LAGS:
-            y = memory.state.reshape(2, n, dim, width)+SIGMA*noise[:, :, len(panel)]
+            state = memory.state.reshape(2, n, dim, width)
             predicted = memory.trace.direction.reshape(2, n, dim)
-            panel.append(evaluate(truth, predicted, y, values[:, :, MARK]))
+            panel.append(measure(truth, predicted, state, noise[:, :, len(panel)],
+                                 values[:, :, MARK]))
     return np.stack(panel, 1)
 
 
