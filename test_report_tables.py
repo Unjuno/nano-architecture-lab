@@ -118,3 +118,12 @@ class ReportTablesTest(unittest.TestCase):
         data = values(ROOT / 'length_exchange.csv', [('numerator', -1), ('denominator', -1),
                                                       ('E_minus_F', 1)])
         self.assertEqual(data.shape, (3, 8, 3))
+
+    def test_tilt_compare(self):
+        self.check_panels(211, 'tilt_compare.csv', 'ETXVNMC',
+                          [('E_minus_T', 'X_minus_T', 'V_minus_T'), ('N_minus_T', 'T_minus_C'),
+                           ('T_minus_M', 'E_minus_M')], 'ET')
+        from tools.plot_readout import values
+        data = values(ROOT / 'tilt_compare.csv', [('E_minus_T', 1), ('X_minus_T', 1),
+                                                   ('V_minus_T', 1)])
+        self.assertEqual(data.shape, (3, 8, 3))
