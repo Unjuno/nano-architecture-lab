@@ -380,6 +380,7 @@ OPENBLAS_NUM_THREADS=1 python first_components.py first_components_pairs.csv > f
 OPENBLAS_NUM_THREADS=1 python term_retention.py term_retention_pairs.csv > term_retention.csv
 OPENBLAS_NUM_THREADS=1 python first_correlation.py first_correlation_pairs.csv > first_correlation.csv
 OPENBLAS_NUM_THREADS=1 python weak_alignment.py weak_alignment_pairs.csv weak_alignment_limits.csv > weak_alignment.csv
+OPENBLAS_NUM_THREADS=1 python variable_write.py variable_write_pairs.csv > variable_write.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

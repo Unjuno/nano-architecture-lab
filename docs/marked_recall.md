@@ -15,6 +15,7 @@
 |[207](experiments/207.md)|[CompactMemory](../predicted_memory.py)|1回指定|補助方向と観測状態から求める|
 |[213](experiments/213.md)|[RoutedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
 |[216](experiments/216.md)|[TimedMemory](../timed_memory.py)|64件目|補助方向と別標本の参照値から求める|
+|[224](experiments/224.md)|[ProjectedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
 
 ## 最小の例
 
@@ -224,6 +225,32 @@ OPENBLAS_NUM_THREADS=1 python tools/verify_timed_memory.py
 
 [テスト](../test_timed_memory.py)では、主状態の更新と補助ベクトルが CompactMemory と同一であり、観測雑音が次の状態を変えないことを確認した。
 全16,384シードと8条件の計131,072組で、E と Q の誤差の差を照合した。シードごとの最大絶対差は約4.44 × 10⁻¹⁶だった。
+
+## 最新の書き込み率に応じて読み方を選ぶ
+
+[実験224](experiments/224.md)の C は、現在の書き込み率が0.75以上なら、読み出す方向から最新キーに沿った成分を引く。
+書き込みの後で方向を一時的に変えて読むので、次の更新には除く前の方向が残る。
+`RoutedMemory` と同じく指定時の書き込み率は1で、その後に問い合わせる。読み飛ばしても以降の更新は変わらない。
+
+```python
+from routed_memory import ProjectedMemory
+
+memory = ProjectedMemory(batch=3, key_dim=2, value_dim=3)
+memory.step([[1., 0.]]*3, [[1., 0., 0.]]*3, alpha=.995, beta=1., mark=True)
+out = memory.step([[.8, .6]]*3, [[-.6, .8, 0.]]*3, alpha=.995,
+                  beta=[.5, .75, 1.], query=True)
+print(out.output.round(5))
+# [[0.53823 0.05764 0.     ]
+#  [0.50515 0.      0.     ]
+#  [0.65149 0.      0.     ]]
+```
+
+3行の違いは直後の書き込み率だけである。下の2行は向きが揃う。長さはそのときの通常の読み出しに揃えるので異なる。
+主状態が16 × 16なら、主状態256個、指定キー16個、補助方向16個、積1個の数値と指定直後のフラグを保持する。
+読み出し方向が正確にゼロなら通常の読み出しに戻る。ごく小さい信号を正規化する場合には[丸め誤差](experiments/205.md)に注意が必要である。
+
+[逐次実装の照合](../tools/verify_projected_memory.py)は `OPENBLAS_NUM_THREADS=1 python tools/verify_projected_memory.py`。
+[単体テスト](../test_variable_write.py)では、0.75の境界、読み飛ばし、完全上書きと部分上書きを検査している。
 
 ## 用途と範囲
 

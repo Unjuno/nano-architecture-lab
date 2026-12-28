@@ -371,3 +371,45 @@ class ReportTablesTest(unittest.TestCase):
         effects = values()
         self.assertEqual(effects.shape, (2, 5, 3))
         self.assertTrue((effects[0, 1:, 1] > 0.).all())
+
+    def test_variable_write(self):
+        _, archive = read_tables(224, 'variable_write.csv')
+        note = (ROOT / 'docs' / 'experiments' / '224.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if re.match(r'^\|(binary|five|alternate|weak|full|直後|中期|後期)\|', s)]
+        self.assertEqual(len(rows), 55)
+        from tools.plot_variable_write import TRAJECTORIES, WINDOWS, values
+        moving = [(name, w) for name in TRAJECTORIES for w in WINDOWS]
+        early = [(k, w) for k, w in moving if w in ('dense', 'sparse')]
+        fixed = [(k, w) for k in ('weak', 'full') for w in ('dense', 'sparse')]
+        for row, (k, w) in zip(rows[:6], early, strict=True):
+            self.assertEqual(row[:2], [k, WINDOWS[w][0]])
+            self.assertEqual(row[2:], [f"{float(archive[k+' '+w, m]['mean']):.6f}" for m in 'TPCDJH'])
+        seen = set()
+
+        def check(text, name):
+            if text == '—':
+                self.assertNotIn(('primary', name), archive)
+                return
+            row = archive['primary', name]
+            scaled = {k: 1000*float(row[k]) for k in ('mean', 'joint_lower', 'joint_upper')}
+            self.check_interval(text, scaled)
+            seen.add(name)
+
+        for start, group, fields in [(6, moving, ('T_C', 'P_C', 'D_C')),
+                                     (18, moving, ('L_C', 'X_C', 'A_C')),
+                                     (30, early, ('J_C', 'H_C')),
+                                     (36, fixed, ('P_T', 'D_C'))]:
+            for i, (law, w) in enumerate(group):
+                row = rows[start+i]
+                self.assertEqual(row[:2], [law, WINDOWS[w][0]])
+                for cell, pair in zip(row[2:], fields, strict=True):
+                    check(cell, f'{law} {w} '+pair.replace('_', '_minus_'))
+        for i, (name, title) in enumerate([('first', '直後'), ('middle', '中期'), ('late', '後期')]):
+            for j, b in enumerate(('0.50', '0.75', '0.90', '0.99', '1.00')):
+                row = rows[40+5*i+j]
+                self.assertEqual(row[:2], [title, b])
+                for field, cell in zip('TO', row[2:], strict=True):
+                    check(cell, f'intervene {name} b={b} {field}_minus_P')
+        self.assertEqual(len(seen), 105)
+        self.assertEqual(values().shape, (3, 12, 3))
