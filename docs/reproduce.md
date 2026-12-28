@@ -339,6 +339,7 @@ OPENBLAS_NUM_THREADS=1 python innovation_trace.py innovation_trace_pairs.csv > i
 OPENBLAS_NUM_THREADS=1 python overwrite_stability.py overwrite_stability_pairs.csv > overwrite_stability.csv
 OPENBLAS_NUM_THREADS=1 python transition_trace.py transition_trace_pairs.csv > transition_trace.csv
 OPENBLAS_NUM_THREADS=1 python energy_gate.py energy_gate_pairs.csv > energy_gate.csv
+OPENBLAS_NUM_THREADS=1 python projection_limit.py projection_limit_pairs.csv > projection_limit.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

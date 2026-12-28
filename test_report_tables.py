@@ -1,0 +1,69 @@
+"""Check displayed table entries and interval endpoints against published numbers."""
+import csv
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parent
+CASES = ('base', 'decay', 'write', 'both')
+LABELS = ('0.995 / 0.5', '0.980 / 0.5', '0.995 / 1', '0.980 / 1')
+
+
+def read_tables(number, filename):
+    note = (ROOT / 'docs' / 'experiments' / f'{number}.md').read_text()
+    entries = [s.strip('|').split('|') for s in note.splitlines() if s.startswith('|0.')]
+    with (ROOT / filename).open() as handle:
+        archive = {(r['scope'], r['metric']): r for r in csv.DictReader(handle)}
+    return entries, archive
+
+
+class ReportTablesTest(unittest.TestCase):
+    def check_interval(self, text, record):
+        printed = re.findall(r'[+-]?\d+\.\d+', text.replace('−', '-'))
+        expected = [float(f"{float(record[k]):.6f}") for k in ('mean', 'joint_lower', 'joint_upper')]
+        self.assertEqual([float(x) for x in printed], expected)
+
+    def test_energy_gate(self):
+        entries, archive = read_tables(207, 'energy_gate.csv')
+        self.assertEqual(len(entries), 12)
+        for i, name in enumerate(CASES):
+            losses, effects, controls = entries[i::4]
+            for row in (losses, effects, controls):
+                self.assertEqual(row[0], LABELS[i])
+
+            def mean(key):
+                return float(archive[name+' lag=all', key]['mean'])
+
+            keys = ('R_matched', 'R_unscaled', 'R_capped', 'R_gated', 'R_swap', 'state', 'linear')
+            self.assertEqual(losses[1:], [f'{mean(k):.6f}' for k in keys])
+            self.assertEqual(effects[2:], [f'{mean("R_raw_limit"):.1%}', f'{mean("R_gate"):.4f}'])
+            for cell, key in [(effects[1], 'gated_minus_capped_R'),
+                              (controls[1], 'matched_minus_gated_R'),
+                              (controls[2], 'swap_minus_gated_R')]:
+                self.check_interval(cell, archive['primary', name+'_'+key])
+
+    def test_projection_limit(self):
+        entries, archive = read_tables(209, 'projection_limit.csv')
+        self.assertEqual(len(entries), 16)
+        for i in range(8):
+            sigma = '0.03' if i < 4 else '0.30'
+            cell = CASES[i % 4]+' sigma='+sigma
+            loss, swap = entries[i::8]
+            for row in (loss, swap):
+                self.assertEqual(row[:2], [sigma, LABELS[i % 4]])
+
+            def mean(key):
+                return float(archive[cell+' lag=all', key]['mean'])
+
+            def primary(key):
+                return archive['primary', cell+' '+key]
+
+            fields = ('given', 'scalar', 'linear')
+            self.assertEqual(loss[2:5], [f'{mean(k):.6f}' for k in fields])
+            scale, direction = [float(primary(k)['mean']) for k in
+                                ('given_minus_scalar', 'scalar_minus_linear')]
+            ratio = direction/float(primary('given_minus_linear')['mean'])
+            self.assertEqual(loss[5:], [f'{scale:.6f}', f'{direction:.6f}', f'{ratio:.1%}'])
+            self.assertEqual(swap[2], f'{mean("empirical"):.6f}')
+            self.check_interval(swap[3], primary('gated_minus_empirical'))
+            self.check_interval(swap[4], primary('swap_minus_empirical'))

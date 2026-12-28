@@ -68,3 +68,11 @@ class ProjectionLimitTest(unittest.TestCase):
         np.testing.assert_allclose(np.column_stack(list(primary.values())),
                                    verify_projection_limit.contrasts(expected),
                                    atol=1e-12, rtol=0.)
+
+    def test_chart_recombines_the_two_error_differences(self):
+        from tools import plot_projection_limit
+
+        data = plot_projection_limit.values()
+        self.assertEqual(data.shape, (8, 4))
+        self.assertTrue((data[:, :2] > 0).all())
+        self.assertEqual(data[:, 3].sum(), 7.)
