@@ -134,6 +134,42 @@ OPENBLAS_NUM_THREADS=1 python tools/verify_compact_memory.py
 [公開した G_R − E_R](../energy_gate_pairs.csv)と、各時点での両方式の平均、標準誤差、上限制限の頻度などを検証する。
 シードと条件の全65,536組で差を照合し、最大の絶対差は約4.44 × 10⁻¹⁶だった。
 
+## 直後の1件だけ読み出し方向を変える
+
+[実験213](experiments/213.md)の J を使うときは [RoutedMemory](../routed_memory.py) を選ぶ。
+指定した次の書き込み時に、キーの内積と書き込み前の予測の符号から、今後どの方向を追うかを選ぶ。
+指定時の書き込み率は1に限る。直後の書き込み率が1のとき、その時点の出力だけ特別な方向を使う。
+
+```python
+from routed_memory import RoutedMemory
+
+memory = RoutedMemory(batch=1, key_dim=2, value_dim=3)
+memory.step([[1., 0.]], [[1., 0., 0.]], alpha=.995, beta=1., mark=True)
+now = memory.step([[.8, .6]], [[-.6, .8, 0.]], alpha=.995, beta=1., query=True)
+later = memory.step([[0., 1.]], [[0., 0., 1.]], alpha=.995, beta=.5, query=True)
+print(now.ordinary.round(5))  # [[-0.1218  0.64    0.    ]]
+print(now.output.round(5))    # [[ 0.65149 -0.       0.     ]]
+print(later.output.round(5))  # [[ 0.36793 -0.34517 -0.40704]]
+```
+
+- 指定後の書き込みと同じ `step` 呼び出しで `query=True` を渡す。出力の長さはその時点の通常の読み出しに揃える。提案する方向での読み出しが厳密にゼロなら、通常の出力を返す。
+- 読まない時点では `None` を返す。直後に読まなかった場合も方向の選択は行われ、後の読み出しは変わらない。読み出しにのみ `noise` を指定できる。
+- バッチ内で指定する時点は共通。保持率と書き込み率はスカラーか、系列ごとに1個の配列で渡せる。
+- 指定後は主状態、指定キー、方向ベクトル1本、相関の積の計 dp + 2d + 1 個の float64 と、バッチ共通の真偽値1個を保持する。d = p = 16 なら289個と真偽値1個。直後に使う補助方向をその後まで保存しない。
+
+[実行例](../examples/routed_recall.py)の最初の128シードと、[照合ツール](../tools/verify_routed_memory.py)による全32,768シードの確認は次のコマンドで実行できる。
+
+```sh
+python -m examples.routed_recall
+OPENBLAS_NUM_THREADS=1 python tools/verify_routed_memory.py
+```
+
+[単体テスト](../test_routed_memory.py)では異なる書き込み率を同じバッチで扱う場合、直後に読まない場合、観測雑音と上書きがある場合を確認した。
+全32,768シードと4条件の計131,072組で、F と J の誤差の差を照合した。シードごとの最大絶対差は約6.66 × 10⁻¹⁶だった。
+
+[実験218](experiments/218.md)では、完全上書きが続くと、2〜5件後にも指定した書き込みの方向を使うと有利だった。
+この実装は1件後のみ変更する実験213の J を再現しており、後の4回にも変更を続ける方式は含まない。
+
 ## 用途と範囲
 
 [実験203](experiments/203.md)の1回指定の制約がある。途中で指定を変える場合に真の隣接内積を利用できるなら、
