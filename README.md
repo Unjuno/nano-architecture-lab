@@ -9292,6 +9292,42 @@ linear_sum_assignment で3方式のシード別期待値、幅の種類が複数
 再配分率で微分し、全共通シードで平均微分値の95%区間上端が負なら支持とする。
 幅が変わらないシードの微分値はゼロとし、予測微分値との差と曲率も記録する。
 
+## 195　再配分の開始時点で実際の誤差は下がるか
+
+[独立評価](width_direction.csv)は569200〜577391の8,192シード。194と同じ
+一時下降の急な群で、H側の非クリップ部分の B = Σ(wa) が正の行を選んだ。
+187の見送り後の幅を u、192の連続最適化後との差を d とし、再配分率 r で
+各行の幅を u + rd とする。r = 0 が見送り後、0.5 が194の中点、1 が連続最適化後に
+対応する。非クリップ部分の重みの和 W で割った行ごとの誤差変化を L(t) = At + Ct²
+と書くと、始点の微分値は d(A + 2Cu)、二階微分は 2Cd² となる。
+予測費用についても同じ式で微分した。
+
+[共通の195シード](width_direction_pairs.csv)に強群784行、弱群997行があった。
+シード内で全対象行を平均し、194と同じく全行で |d/2| が10⁻¹²以下の場合は変化なしと
+して微分値もゼロにした。全共通シードを20,000回復元抽出し、実測微分値の平均の
+95%区間上端が負なら支持とした。SciPy の linear_sum_assignment と brentq で各幅を
+別途求め、始点、中点、終点の出力を直接混合した誤差から微分値、曲率、主区間を照合した。
+
+|指標|平均|95%区間（すべて×10⁻⁹）|
+|---|---:|---:|
+|実測微分値|+2.822|[−4.069, +10.106]|
+|予測微分値|−2.451|[−3.219, −1.773]|
+|実測 − 予測|+5.273|[−1.600, +12.724]|
+|実測の二階微分|+0.173|[+0.132, +0.217]|
+|連続最適化後 − 見送り後|+2.908|[−3.979, +10.195]|
+
+予測費用を最小化する方向に進んでも、始点で実際の誤差が下がるとは確認できなかった。
+配分が変わった111シードのうち実測微分値が負だったのは49シード。予測と実測の差の
+区間もゼロを含む。全体の約2.4%を占める共通シードでの結果で、他の方向や
+系列全体に対する性能を評価したものではない。
+
+次は同じキーとゲートを共有し、値だけを引き直した2行を使う。両行とも見送り後に
+正の幅を持つペアだけで、192の連続最適化後の幅を互いに交換する。それ以外の行は
+固定し、交換対象がない共通シードも含める。195で両行に正の幅があり、少なくとも
+一方の幅が変わるペアを含んだのは48シードだったため、次は独立した32,768シードに
+広げる。本人への割当 − ペア内交換の平均誤差差の95%区間上端が負なら支持とし、
+対象ペア数、異なる幅を交換したペア数、予測費用の差も記録する。
+
 ## 再現
 
 Python 3 と NumPy（実測版 2.3.5）を使用。
@@ -9588,6 +9624,7 @@ OPENBLAS_NUM_THREADS=1 python equal_retained_replication.py phase_levels.csv blo
 OPENBLAS_NUM_THREADS=1 python continuous_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv continuous_width_pairs.csv < tail_scale.csv > continuous_width.csv
 OPENBLAS_NUM_THREADS=1 python continuous_width_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv continuous_width_replication_pairs.csv < tail_scale.csv > continuous_width_replication.csv
 OPENBLAS_NUM_THREADS=1 python midpoint_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_width_pairs.csv < tail_scale.csv > midpoint_width.csv
+OPENBLAS_NUM_THREADS=1 python width_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_direction_pairs.csv < tail_scale.csv > width_direction.csv
 OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
