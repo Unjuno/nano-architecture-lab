@@ -76,3 +76,8 @@ class EnergyGateTest(unittest.TestCase):
         np.testing.assert_allclose(data, dense, atol=1e-12, rtol=0.)
         expected = np.column_stack(list(model.metrics(data)[0].values()))
         np.testing.assert_allclose(verify_energy.contrasts(dense), expected, atol=1e-12, rtol=0.)
+
+    def test_plot_contrasts(self):
+        from tools import plot_energy
+
+        self.assertEqual(plot_energy.values().shape, (4, 4))
