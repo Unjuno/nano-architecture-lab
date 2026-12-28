@@ -292,3 +292,44 @@ class ReportTablesTest(unittest.TestCase):
         mse, effect = values()
         self.assertEqual(mse.shape, (4, 7))
         self.assertEqual(effect.shape, (2, 7, 3))
+
+    def test_alignment_gain(self):
+        _, archive = read_tables(215, 'alignment_gain.csv')
+        note = (ROOT / 'docs' / 'experiments' / '215.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 8*7)
+        keys = [('M_R_minus_K', 'M_I_minus_K', 'M_X_minus_K'),
+                ('Q_R_minus_K', 'raw_R_minus_theory', 'raw_K_minus_theory'),
+                ('E_R_minus_K', 'E_X_minus_K', 'E_K_minus_H'),
+                ('Z_R_minus_K', 'Z_X_minus_K', 'Z_K_minus_H')]
+        seen = set()
+        for i in range(8):
+            beta = '0.5' if i < 4 else '1.0'
+            width = str((4, 16, 64, 256)[i % 4])
+            name = f'beta={beta} p={width}'
+            for row in rows[i::8]:
+                self.assertEqual(row[:2], [beta, width])
+
+            def mean(field, t='all'):
+                suffix = ' writes' if field.startswith('M_') else f' lag={t}'
+                return float(archive[name+suffix, field]['mean'])
+
+            proxies, a, b, losses, c, d, timeline = (row[2:] for row in rows[i::8])
+            for values, labels in [(proxies, 'M_R M_I M_K M_X Q_R Q_K'),
+                                   (losses, 'E_R E_K E_H Z_R Z_K Z_H')]:
+                self.assertEqual(values, [f'{mean(l):.6f}' for l in labels.split()])
+            for cells, fields in zip((a, b, c, d), keys, strict=True):
+                for value, field in zip(cells, fields, strict=True):
+                    key = name+' '+field
+                    record = archive['primary', key]
+                    scaled = {k: 1000*float(record[k]) for k in ('mean', 'joint_lower', 'joint_upper')}
+                    self.check_interval(value, scaled)
+                    seen.add(key)
+            gaps = [1000*(mean('Z_R', t)-mean('Z_K', t)) for t in (1, 8, 32, 128)]
+            self.assertEqual(timeline, [f'{x:+.4f}'.replace('-', '−') for x in gaps])
+        self.assertEqual(len(seen), 96)
+        from tools.plot_alignment_gain import values
+        effects = values()
+        self.assertEqual(effects.shape, (3, 8, 3))
+        self.assertEqual((effects[..., 1] > 0).sum(axis=1).tolist(), [8, 1, 6])
+        self.assertEqual((effects[..., 2] < 0).sum(axis=1).tolist(), [0, 7, 2])

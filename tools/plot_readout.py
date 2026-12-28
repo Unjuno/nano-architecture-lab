@@ -1,4 +1,4 @@
-"""Draw three aligned panels from the eight gate/noise combinations."""
+"""Draw three aligned panels from eight paired conditions."""
 import csv
 from pathlib import Path
 
@@ -39,7 +39,8 @@ def values(source, contrasts):
     return 1000*np.array([[extract(c, *pair) for c in CELLS] for pair in contrasts])
 
 
-def render(data, *, panels, title, subtitle, caption, target):
+def render(data, *, panels, title, subtitle, caption, target, labels=LABELS,
+           headings=('雑音', '保持率', '書込率')):
     import matplotlib as mpl
     mpl.use('Agg')
     import matplotlib.pyplot as plt
@@ -53,7 +54,10 @@ def render(data, *, panels, title, subtitle, caption, target):
     fig = plt.figure(figsize=(12.8, 7.1))
     fig.text(.031, .91, title, weight='bold', size=16.5)
     fig.text(.031, .84, subtitle, size=11.8, color=muted)
-    for x, label in zip((.053, .112, .167), ('雑音', '保持率', '書込率'), strict=True):
+    coordinates = {2: ((.075, .153), (-.6027, -.2545)),
+                   3: ((.053, .112, .167), (-.70, -.4375, -.192))}
+    heading_x, text_x = coordinates[len(headings)]
+    for x, label in zip(heading_x, headings, strict=True):
         fig.text(x, .748, label, ha='center', weight='bold', size=11)
     for j, ((header, limits, ticks), rows) in enumerate(zip(panels, data, strict=True)):
         x = .21+.266*j
@@ -72,11 +76,11 @@ def render(data, *, panels, title, subtitle, caption, target):
         if j == 0:
             ax.plot([-.81, 3.4], [3.5, 3.5], color=grid, lw=1.25, clip_on=False,
                     transform=ax.get_yaxis_transform())
-        for i, ((m, lo, hi), labels) in enumerate(zip(rows, LABELS, strict=True)):
+        for i, ((m, lo, hi), group) in enumerate(zip(rows, labels, strict=True)):
             if not limits[0] < lo <= m <= hi < limits[1]:
                 raise ValueError('interval outside plot region')
             if j == 0:
-                for xx, label in zip((-.70, -.4375, -.192), labels, strict=True):
+                for xx, label in zip(text_x, group, strict=True):
                     ax.text(xx, i, label, transform=ax.get_yaxis_transform(), size=11.7,
                             weight='bold' if xx < -.6 else 'normal', ha='center', va='center')
             color = '#007b69' if lo > 0. else '#b4462e' if hi < 0. else '#647687'
