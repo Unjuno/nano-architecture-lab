@@ -1,0 +1,325 @@
+# 実験を再現する
+
+[研究の概要](../README.md) ・ [実験一覧](experiments/README.md)
+
+Python 3.12 と NumPy 2.3.5 で検証しました。標準の実行には NumPy を使います。
+既存の図の再生成には Matplotlib、個別に記載した別解法での検算には SciPy を使います。
+コマンドはリポジトリのルートから実行してください。
+
+## 一件だけ試す
+
+各実験のページ末尾に、実装・テスト・出力表とその実験のコマンドがあります。
+入力の CSV はリポジトリに収録しているため、前の実験をすべて実行する必要はありません。
+実験01を収録済みのファイルに上書きせずに照合するには、次を実行します。
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest test_lab
+python lab.py > /tmp/nano-lab-01.csv
+diff -u results.csv /tmp/nano-lab-01.csv
+```
+
+## 全実験のコマンド
+
+以下は収録済みの CSV や図を同名で再生成します。全件の実行には長時間を要します。
+数値ライブラリと浮動小数点の丸めにより、環境間で下位桁が異なる場合があります。
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest -v
+python lab.py > results.csv
+python shrink.py > shrink.csv
+python sequence.py > sequence.csv
+python capacity.py > capacity.csv
+python online.py > online.csv
+python online.py --holdout > online_holdout.csv
+python order_bias.py > order_bias.csv
+python order_bias.py --holdout > order_holdout.csv
+python forced_tail.py > forced_tail.csv
+python forced_tail.py --holdout > tail_holdout.csv
+python attenuation.py > attenuation.csv
+python attenuation.py --holdout > attenuation_holdout.csv
+python confirm_output.py > confirm_output.csv
+python direction.py > direction.csv
+python direction.py --holdout > direction_holdout.csv
+python isotropic.py > isotropic.csv
+python beta_schedule.py > beta_schedule.csv
+python beta_resolution.py > beta_resolution.csv
+python age_gate.py > age_gate.csv
+python age_adapt.py > age_adapt.csv
+python key_pairs.py > key_pairs.csv
+python key_pairs.py --holdout > key_pairs_holdout.csv
+python key_chain.py > key_chain.csv
+python key_chain.py --holdout > chain_holdout.csv
+python key_switch.py > key_switch.csv
+python key_switch.py --holdout > switch_holdout.csv
+python switch_power.py > switch_power.csv
+python compressed_power.py > compressed_power.csv
+python compressed_power.py --holdout > compressed_holdout.csv
+python moment_power.py > moment_power.csv
+python blend_power.py > blend_weights.csv
+python blend_power.py --weights blend_weights.csv > blend_holdout.csv
+python blend_control.py > blend_control.csv
+python reuse_gate.py > reuse_gate.csv
+python reuse_gate.py --holdout > reuse_holdout.csv
+python cross_readout.py > cross_readout.csv
+python partition_gate.py > partition_gate.csv
+python partition_gate.py --holdout > partition_holdout.csv
+python prior_control.py > prior_control.csv
+python cap_order.py > cap_order.csv
+python cap_order.py --holdout > cap_holdout.csv
+python cap_power.py > cap_power.csv
+python gain_transfer.py > gain_transfer.csv
+python gain_control.py > gain_control.csv
+python adaptive_gain.py > adaptive_gain.csv
+python adaptive_gain.py --holdout > adaptive_holdout.csv
+python gain_allocation.py > gain_allocation.csv
+python rank_gain.py > rank_gain.csv
+python rank_gain.py --holdout > rank_holdout.csv
+python rank_floor.py > rank_floor.csv
+python rank_shift.py > rank_shift.csv
+python rank_shift.py --holdout > shift_holdout.csv
+python rank_window.py > rank_window.csv
+python dual_rank.py > dual_rank.csv
+python dual_rank.py --selection dual_rank.csv > dual_holdout.csv
+python dual_rank.py --stress > dual_stress.csv
+python gain_interval.py > gain_interval.csv
+python gain_interval.py --holdout > interval_holdout.csv
+python tier_gain.py > tier_gain.csv
+python tier_gain.py --holdout > tier_holdout.csv
+python timing_gate.py > timing_gate.csv
+python timing_gate.py --holdout > timing_holdout.csv
+python timing_mix.py > timing_mix.csv
+python trend_gain.py > trend_gain.csv
+python trend_gain.py --selection trend_gain.csv > trend_holdout.csv
+python trend_gain.py --selection trend_gain.csv --confirm > trend_confirm.csv
+python high_corr.py > high_corr.csv
+python high_corr.py --holdout > high_holdout.csv
+python high_bypass.py > high_bypass.csv
+python high_bypass.py --low > high_low.csv
+python corr_range.py > corr_range.csv
+python corr_range.py --holdout > corr_holdout.csv
+python corr_guard.py > corr_guard.csv
+python hysteresis.py > hysteresis.csv
+python hysteresis.py --holdout > hysteresis_holdout.csv
+python hysteresis.py --guarded > hysteresis_guard.csv
+python freeze_gate.py > freeze_gate.csv
+python freeze_gate.py --holdout > freeze_holdout.csv
+python replay_gate.py > replay_gate.csv
+python dim_hysteresis.py > dim_hysteresis.csv
+python dim_hysteresis.py --holdout > dim_holdout.csv
+python dim_initial.py > dim_initial.csv
+python dimension_shift.py > dimension_shift.csv
+python dimension_shift.py --holdout > dimension_holdout.csv
+python shift_targets.py > shift_targets.csv
+python shift_union.py > shift_union.csv
+python persistent_gain.py > persistent_gain.csv
+python persistent_gain.py --holdout > persistent_holdout.csv
+python partial_gain.py > partial_gain.csv
+python disjoint_gain.py > disjoint_gain.csv
+python disjoint_gain.py --holdout > disjoint_holdout.csv
+python confirm_age.py > confirm_age.csv
+python lag_gain.py > lag_gain.csv
+python lag_gain.py --selection lag_gain.csv > lag_holdout.csv
+python lag_assignment.py < lag_gain.csv > lag_assignment.csv
+OPENBLAS_NUM_THREADS=1 python lag_trend.py > lag_trend.csv
+OPENBLAS_NUM_THREADS=1 python lag_quota.py > lag_quota.csv
+OPENBLAS_NUM_THREADS=1 python read_power.py > read_power.csv
+OPENBLAS_NUM_THREADS=1 python power_threshold.py > power_threshold.csv
+OPENBLAS_NUM_THREADS=1 python power_ablation.py > power_ablation.csv
+OPENBLAS_NUM_THREADS=1 python power_precision.py > power_precision.csv
+OPENBLAS_NUM_THREADS=1 python value_power.py > value_power.csv
+OPENBLAS_NUM_THREADS=1 python correlated_power.py > correlated_power.csv
+OPENBLAS_NUM_THREADS=1 python value_sign.py > value_sign.csv
+OPENBLAS_NUM_THREADS=1 python value_switch.py > value_switch.csv
+OPENBLAS_NUM_THREADS=1 python query_sign.py > query_sign.csv
+OPENBLAS_NUM_THREADS=1 python sign_alignment.py > sign_alignment.csv
+OPENBLAS_NUM_THREADS=1 python sign_memory.py > sign_memory.csv
+OPENBLAS_NUM_THREADS=1 python sign_noise.py > sign_noise.csv
+OPENBLAS_NUM_THREADS=1 python sign_mixture.py > sign_mixture.csv
+OPENBLAS_NUM_THREADS=1 python sign_capacity.py > sign_capacity.csv
+OPENBLAS_NUM_THREADS=1 python sign_buffer.py > sign_buffer.csv
+OPENBLAS_NUM_THREADS=1 python sign_transfer.py > sign_transfer.csv
+OPENBLAS_NUM_THREADS=1 python decay_buffer.py > decay_buffer.csv
+OPENBLAS_NUM_THREADS=1 python tail_scale.py > tail_scale.csv
+OPENBLAS_NUM_THREADS=1 python tail_scale.py --selection tail_scale.csv > tail_scale_holdout.csv
+OPENBLAS_NUM_THREADS=1 python tail_switch.py < tail_scale.csv > tail_switch.csv
+OPENBLAS_NUM_THREADS=1 python block_scale.py < tail_scale.csv > block_scale.csv
+OPENBLAS_NUM_THREADS=1 python block_transfer.py < tail_scale.csv > block_transfer.csv
+OPENBLAS_NUM_THREADS=1 python block_strength.py < tail_scale.csv > block_strength.csv
+OPENBLAS_NUM_THREADS=1 python block_fallback.py < tail_scale.csv > block_fallback.csv
+OPENBLAS_NUM_THREADS=1 python block_energy.py < tail_scale.csv > block_energy.csv
+OPENBLAS_NUM_THREADS=1 python block_interpolate.py < tail_scale.csv > block_interpolate.csv
+OPENBLAS_NUM_THREADS=1 python block_quantize.py < tail_scale.csv > block_quantize.csv
+OPENBLAS_NUM_THREADS=1 python block_budget.py < tail_scale.csv > block_budget.csv
+OPENBLAS_NUM_THREADS=1 python block_codebook.py < tail_scale.csv > block_codebook.csv
+OPENBLAS_NUM_THREADS=1 python block_codebook.py --calibration block_codebook.csv < tail_scale.csv > block_codebook_holdout.csv
+OPENBLAS_NUM_THREADS=1 python key_codebook.py < tail_scale.csv > key_codebook.csv
+OPENBLAS_NUM_THREADS=1 python key_codebook.py --calibration key_codebook.csv < tail_scale.csv > key_codebook_holdout.csv
+OPENBLAS_NUM_THREADS=1 python key_levels.py < tail_scale.csv > key_levels.csv
+OPENBLAS_NUM_THREADS=1 python key_levels.py --calibration key_levels.csv < tail_scale.csv > key_levels_holdout.csv
+OPENBLAS_NUM_THREADS=1 python key_refit.py < tail_scale.csv > key_refit.csv
+OPENBLAS_NUM_THREADS=1 python minimax_levels.py < tail_scale.csv > minimax_levels.csv
+OPENBLAS_NUM_THREADS=1 python minimax_levels.py --calibration minimax_levels.csv --split minimax_split.csv < tail_scale.csv > minimax_holdout.csv
+OPENBLAS_NUM_THREADS=1 python minimax_levels.py --calibration minimax_levels.csv --recheck --split minimax_recheck_split.csv < tail_scale.csv > minimax_recheck.csv
+OPENBLAS_NUM_THREADS=1 python phase_levels.py < tail_scale.csv > phase_levels.csv
+OPENBLAS_NUM_THREADS=1 python phase_levels.py --calibration phase_levels.csv < tail_scale.csv > phase_holdout.csv
+OPENBLAS_NUM_THREADS=1 python phase_alignment.py phase_levels.csv < tail_scale.csv > phase_alignment.csv
+OPENBLAS_NUM_THREADS=1 python recent_levels.py recent_comparison.csv < tail_scale.csv > recent_levels.csv
+OPENBLAS_NUM_THREADS=1 python neighbor_levels.py < tail_scale.csv > neighbor_levels.csv
+OPENBLAS_NUM_THREADS=1 python neighbor_period.py < tail_scale.csv > neighbor_period.csv
+OPENBLAS_NUM_THREADS=1 python neighbor_gate.py phase_levels.csv neighbor_gate_period.csv < tail_scale.csv > neighbor_gate.csv
+OPENBLAS_NUM_THREADS=1 python gate_strength.py phase_levels.csv < tail_scale.csv > gate_strength.csv
+OPENBLAS_NUM_THREADS=1 python alternating_gate.py phase_levels.csv < tail_scale.csv > alternating_gate.csv
+OPENBLAS_NUM_THREADS=1 python parity_gate.py phase_levels.csv < tail_scale.csv > parity_gate.csv
+OPENBLAS_NUM_THREADS=1 python gate_variance.py phase_levels.csv < tail_scale.csv > gate_variance.csv
+OPENBLAS_NUM_THREADS=1 python conditional_gate.py phase_levels.csv < tail_scale.csv > conditional_gate.csv
+OPENBLAS_NUM_THREADS=1 python conditional_gate.py phase_levels.csv --recheck < tail_scale.csv > conditional_gate_recheck.csv
+OPENBLAS_NUM_THREADS=1 python parity_threshold.py phase_levels.csv parity_attribution.csv < tail_scale.csv > parity_threshold.csv
+OPENBLAS_NUM_THREADS=1 python parity_votes.py phase_levels.csv < tail_scale.csv > parity_votes.csv
+OPENBLAS_NUM_THREADS=1 python parity_shift.py phase_levels.csv < tail_scale.csv > parity_shift.csv
+OPENBLAS_NUM_THREADS=1 python parity_trim.py phase_levels.csv < tail_scale.csv > parity_trim.csv
+OPENBLAS_NUM_THREADS=1 python gate_reach.py phase_levels.csv gate_reach_age.csv < tail_scale.csv > gate_reach.csv
+OPENBLAS_NUM_THREADS=1 python tail_intervention.py phase_levels.csv < tail_scale.csv > tail_intervention.csv
+OPENBLAS_NUM_THREADS=1 python tail_intervention.py phase_levels.csv --recheck < tail_scale.csv > tail_recheck.csv
+OPENBLAS_NUM_THREADS=1 python rank_intervention.py phase_levels.csv rank_direction.csv < tail_scale.csv > rank_intervention.csv
+OPENBLAS_NUM_THREADS=1 python rank_limits.py phase_levels.csv gate_rank.csv > rank_limits.csv < tail_scale.csv
+OPENBLAS_NUM_THREADS=1 python local_veto.py phase_levels.csv local_table.csv pooled_table.csv pooled_veto.csv < tail_scale.csv > local_veto.csv
+OPENBLAS_NUM_THREADS=1 python position_veto.py phase_levels.csv position_table.csv position_reversal.csv < tail_scale.csv > position_veto.csv
+OPENBLAS_NUM_THREADS=1 python correlation_veto.py phase_levels.csv correlation_limits.csv < tail_scale.csv > correlation_veto.csv
+OPENBLAS_NUM_THREADS=1 python consensus_veto.py phase_levels.csv consensus_outcomes.csv < tail_scale.csv > consensus_veto.csv
+OPENBLAS_NUM_THREADS=1 python margin_rank.py phase_levels.csv < tail_scale.csv > margin_rank.csv
+OPENBLAS_NUM_THREADS=1 python shrink_rank.py phase_levels.csv < tail_scale.csv > shrink_rank.csv
+OPENBLAS_NUM_THREADS=1 python confirm_rank.py phase_levels.csv < tail_scale.csv > confirm_rank.csv
+OPENBLAS_NUM_THREADS=1 python gain_fraction.py phase_levels.csv < tail_scale.csv > gain_fraction.csv
+OPENBLAS_NUM_THREADS=1 python switch_fraction.py phase_levels.csv < tail_scale.csv > switch_fraction.csv
+OPENBLAS_NUM_THREADS=1 python route_shift.py > route_shift.csv
+OPENBLAS_NUM_THREADS=1 python route_window.py > route_window.csv
+OPENBLAS_NUM_THREADS=1 python route_duration.py > route_duration.csv
+OPENBLAS_NUM_THREADS=1 python duration_boundary.py > duration_boundary.csv
+OPENBLAS_NUM_THREADS=1 python route_exponent.py > route_exponent.csv
+OPENBLAS_NUM_THREADS=1 python exponent_boundary.py > exponent_boundary.csv
+OPENBLAS_NUM_THREADS=1 python routed_loss.py phase_levels.csv < tail_scale.csv > routed_loss.csv
+OPENBLAS_NUM_THREADS=1 python route_polarity.py phase_levels.csv < tail_scale.csv > route_polarity.csv
+OPENBLAS_NUM_THREADS=1 python correction_curve.py phase_levels.csv < tail_scale.csv > correction_curve.csv
+OPENBLAS_NUM_THREADS=1 python recent_strength.py phase_levels.csv < tail_scale.csv > recent_strength.csv
+OPENBLAS_NUM_THREADS=1 python history_conflict.py phase_levels.csv < tail_scale.csv > history_conflict.csv
+OPENBLAS_NUM_THREADS=1 python readout_strength.py phase_levels.csv < tail_scale.csv > readout_strength.csv
+OPENBLAS_NUM_THREADS=1 python neighbor_read.py phase_levels.csv < tail_scale.csv > neighbor_read.csv
+OPENBLAS_NUM_THREADS=1 python fit_neighbor.py phase_levels.csv neighbor_coefficients.csv < tail_scale.csv > fit_neighbor.csv
+OPENBLAS_NUM_THREADS=1 python cap_neighbor.py phase_levels.csv cap_stability.csv < tail_scale.csv > cap_neighbor.csv
+OPENBLAS_NUM_THREADS=1 python redraw_neighbor.py phase_levels.csv redraw_slopes.csv < tail_scale.csv > redraw_neighbor.csv
+OPENBLAS_NUM_THREADS=1 python centered_read.py phase_levels.csv redraw_slopes.csv < tail_scale.csv > centered_read.csv
+OPENBLAS_NUM_THREADS=1 python replicate_read.py phase_levels.csv redraw_slopes.csv < tail_scale.csv > replicate_read.csv
+OPENBLAS_NUM_THREADS=1 python shrink_read.py phase_levels.csv redraw_slopes.csv shrink_multiplier.csv half_read.csv < tail_scale.csv > shrink_read.csv
+OPENBLAS_NUM_THREADS=1 python switch_fit.py phase_levels.csv redraw_slopes.csv switch_multiplier.csv switch_previous.csv < tail_scale.csv > switch_fit.csv
+OPENBLAS_NUM_THREADS=1 python boundary_fit.py phase_levels.csv redraw_slopes.csv boundary_multiplier.csv < tail_scale.csv > boundary_fit.csv
+OPENBLAS_NUM_THREADS=1 python linear_read.py phase_levels.csv redraw_slopes.csv < tail_scale.csv > linear_read.csv
+OPENBLAS_NUM_THREADS=1 python replicate_linear.py phase_levels.csv redraw_slopes.csv linear_joint.csv < tail_scale.csv > replicate_linear.csv
+OPENBLAS_NUM_THREADS=1 python mix_read.py phase_levels.csv redraw_slopes.csv mix_weight.csv < tail_scale.csv > mix_read.csv
+OPENBLAS_NUM_THREADS=1 python cosine_window.py phase_levels.csv < tail_scale.csv > cosine_window.csv
+OPENBLAS_NUM_THREADS=1 python split_moments.py phase_levels.csv < tail_scale.csv > split_moments.csv
+OPENBLAS_NUM_THREADS=1 python quantized_history.py phase_levels.csv < tail_scale.csv > quantized_history.csv
+OPENBLAS_NUM_THREADS=1 python sign_history.py phase_levels.csv sign_amplitude.csv < tail_scale.csv > sign_history.csv
+OPENBLAS_NUM_THREADS=1 python block_amplitude.py phase_levels.csv block_levels.csv < tail_scale.csv > block_amplitude.csv
+OPENBLAS_NUM_THREADS=1 python amplitude_layout.py phase_levels.csv block_levels.csv < tail_scale.csv > amplitude_layout.csv
+OPENBLAS_NUM_THREADS=1 python layout_cost.py phase_levels.csv block_levels.csv layout_previous.csv layout_cost.csv < tail_scale.csv
+OPENBLAS_NUM_THREADS=1 python layout_midpoint.py phase_levels.csv block_levels.csv < tail_scale.csv > layout_midpoint.csv
+OPENBLAS_NUM_THREADS=1 python layout_weight.py phase_levels.csv block_levels.csv layout_coefficients.csv < tail_scale.csv > layout_weight.csv
+OPENBLAS_NUM_THREADS=1 python route_headroom.py phase_levels.csv block_levels.csv redraw_slopes.csv route_overlap.csv < tail_scale.csv > route_headroom.csv
+OPENBLAS_NUM_THREADS=1 python route_threshold.py phase_levels.csv block_levels.csv redraw_slopes.csv route_cut.csv route_capture.csv < tail_scale.csv > route_threshold.csv
+OPENBLAS_NUM_THREADS=1 python direction_threshold.py phase_levels.csv block_levels.csv redraw_slopes.csv direction_cuts.csv < tail_scale.csv > direction_threshold.csv
+OPENBLAS_NUM_THREADS=1 python clipped_threshold.py phase_levels.csv block_levels.csv redraw_slopes.csv clipped_cuts.csv < tail_scale.csv > clipped_threshold.csv
+OPENBLAS_NUM_THREADS=1 python route_midpoint.py phase_levels.csv block_levels.csv redraw_slopes.csv direction_cuts.csv < tail_scale.csv > route_midpoint.csv
+OPENBLAS_NUM_THREADS=1 python one_way_mix.py phase_levels.csv block_levels.csv redraw_slopes.csv < tail_scale.csv > one_way_mix.csv
+OPENBLAS_NUM_THREADS=1 python weak_attenuation.py phase_levels.csv block_levels.csv redraw_slopes.csv < tail_scale.csv > weak_attenuation.csv
+OPENBLAS_NUM_THREADS=1 python weak_zero.py phase_levels.csv block_levels.csv redraw_slopes.csv < tail_scale.csv > weak_zero.csv
+OPENBLAS_NUM_THREADS=1 python strong_double.py phase_levels.csv block_levels.csv < tail_scale.csv > strong_double.csv
+OPENBLAS_NUM_THREADS=1 python bounded_gain.py phase_levels.csv block_levels.csv < tail_scale.csv > bounded_gain.csv
+OPENBLAS_NUM_THREADS=1 python fitted_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > fitted_gain.csv
+OPENBLAS_NUM_THREADS=1 python rescore_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > rescore_gain.csv
+OPENBLAS_NUM_THREADS=1 python gain_midpoint.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > gain_midpoint.csv
+OPENBLAS_NUM_THREADS=1 python individual_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > individual_gain.csv
+OPENBLAS_NUM_THREADS=1 python retained_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > retained_gain.csv
+OPENBLAS_NUM_THREADS=1 python fixed_reduction.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > fixed_reduction.csv
+OPENBLAS_NUM_THREADS=1 python replicate_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > replicate_gain.csv
+OPENBLAS_NUM_THREADS=1 python half_reduction.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > half_reduction.csv
+OPENBLAS_NUM_THREADS=1 python midpoint_control.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > midpoint_control.csv
+OPENBLAS_NUM_THREADS=1 python combined_gain.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > combined_gain.csv
+OPENBLAS_NUM_THREADS=1 python three_levels.py phase_levels.csv block_levels.csv gain_fit.csv combined_gain.csv < tail_scale.csv > three_levels.csv
+OPENBLAS_NUM_THREADS=1 python selective_boost.py phase_levels.csv block_levels.csv gain_fit.csv < tail_scale.csv > selective_boost.csv
+OPENBLAS_NUM_THREADS=1 python fit_top_gain.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv < tail_scale.csv > fit_top_gain.csv
+OPENBLAS_NUM_THREADS=1 python saturated_midpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv < tail_scale.csv > saturated_midpoint.csv
+OPENBLAS_NUM_THREADS=1 python output_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv mixture_fit.csv mixture_sensitivity.csv < tail_scale.csv > output_mixture.csv
+OPENBLAS_NUM_THREADS=1 python slope_mixture.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > slope_mixture.csv
+OPENBLAS_NUM_THREADS=1 python shrink_slope.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > shrink_slope.csv
+OPENBLAS_NUM_THREADS=1 python steep_only.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv < tail_scale.csv > steep_only.csv
+OPENBLAS_NUM_THREADS=1 python gate_shrink.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv gate_threshold.csv < tail_scale.csv > gate_shrink.csv
+OPENBLAS_NUM_THREADS=1 python prefix_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > prefix_gate.csv
+OPENBLAS_NUM_THREADS=1 python low_prefix.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > low_prefix.csv
+OPENBLAS_NUM_THREADS=1 python gate_agreement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > gate_agreement.csv
+OPENBLAS_NUM_THREADS=1 python gate_raise.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > gate_raise.csv
+OPENBLAS_NUM_THREADS=1 python replicate_two_way.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > replicate_two_way.csv
+OPENBLAS_NUM_THREADS=1 python full_gate_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > full_gate_direction.csv
+OPENBLAS_NUM_THREADS=1 python weak_gate_raise.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > weak_gate_raise.csv
+OPENBLAS_NUM_THREADS=1 python gate_endpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > gate_endpoint.csv
+OPENBLAS_NUM_THREADS=1 python replicate_endpoint.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > replicate_endpoint.csv
+OPENBLAS_NUM_THREADS=1 python direction_control.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > direction_control.csv
+OPENBLAS_NUM_THREADS=1 python key_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > key_direction.csv
+OPENBLAS_NUM_THREADS=1 python rounded_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > rounded_keys.csv
+OPENBLAS_NUM_THREADS=1 python shifted_keys.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > shifted_keys.csv
+OPENBLAS_NUM_THREADS=1 python paired_origins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > paired_origins.csv
+OPENBLAS_NUM_THREADS=1 python tie_gate.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > tie_gate.csv
+OPENBLAS_NUM_THREADS=1 python strong_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > strong_direction.csv
+OPENBLAS_NUM_THREADS=1 python pulse_groups.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_groups.csv
+OPENBLAS_NUM_THREADS=1 python pulse_curvature.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > pulse_curvature.csv
+OPENBLAS_NUM_THREADS=1 python curvature_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_replication.csv
+OPENBLAS_NUM_THREADS=1 python curvature_clip.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > curvature_clip.csv
+OPENBLAS_NUM_THREADS=1 python free_displacement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_displacement.csv
+OPENBLAS_NUM_THREADS=1 python free_mass.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_mass.csv
+OPENBLAS_NUM_THREADS=1 python positive_mass.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > positive_mass.csv
+OPENBLAS_NUM_THREADS=1 python free_coefficient.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > free_coefficient.csv
+OPENBLAS_NUM_THREADS=1 python equal_rows.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_rows.csv
+OPENBLAS_NUM_THREADS=1 python equal_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_seeds.csv
+OPENBLAS_NUM_THREADS=1 python common_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > common_seeds.csv
+OPENBLAS_NUM_THREADS=1 python common_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv common_pairs.csv < tail_scale.csv > common_replication.csv
+OPENBLAS_NUM_THREADS=1 python paired_sign.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv sign_pairs.csv < tail_scale.csv > paired_sign.csv
+OPENBLAS_NUM_THREADS=1 python row_wins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv row_win_pairs.csv < tail_scale.csv > row_wins.csv
+OPENBLAS_NUM_THREADS=1 python win_contrast.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv win_contrast_pairs.csv < tail_scale.csv > win_contrast.csv
+OPENBLAS_NUM_THREADS=1 python paired_output_loss.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv output_loss_pairs.csv < tail_scale.csv > paired_output_loss.csv
+OPENBLAS_NUM_THREADS=1 python absolute_output_loss.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv absolute_loss_pairs.csv < tail_scale.csv > absolute_output_loss.csv
+OPENBLAS_NUM_THREADS=1 python output_improvement.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv improvement_pairs.csv < tail_scale.csv > output_improvement.csv
+OPENBLAS_NUM_THREADS=1 python gate_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv gate_budget_pairs.csv < tail_scale.csv > gate_budget.csv
+OPENBLAS_NUM_THREADS=1 python uniform_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv uniform_budget_pairs.csv < tail_scale.csv > uniform_budget.csv
+OPENBLAS_NUM_THREADS=1 python midpoint_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_budget_pairs.csv < tail_scale.csv > midpoint_budget.csv
+OPENBLAS_NUM_THREADS=1 python rank_budget.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv rank_budget_pairs.csv < tail_scale.csv > rank_budget.csv
+OPENBLAS_NUM_THREADS=1 python rank_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv rank_shuffle_pairs.csv < tail_scale.csv > rank_shuffle.csv
+OPENBLAS_NUM_THREADS=1 python reverse_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv reverse_rank_pairs.csv < tail_scale.csv > reverse_rank.csv
+OPENBLAS_NUM_THREADS=1 python prefix_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv prefix_rank_pairs.csv < tail_scale.csv > prefix_rank.csv
+OPENBLAS_NUM_THREADS=1 python key_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv key_rank_pairs.csv < tail_scale.csv > key_rank.csv
+OPENBLAS_NUM_THREADS=1 python joint_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv joint_rank_pairs.csv < tail_scale.csv > joint_rank.csv
+OPENBLAS_NUM_THREADS=1 python oracle_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv oracle_rank_pairs.csv < tail_scale.csv > oracle_rank.csv
+OPENBLAS_NUM_THREADS=1 python distance_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv distance_rank_pairs.csv < tail_scale.csv > distance_rank.csv
+OPENBLAS_NUM_THREADS=1 python gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv gradient_rank_pairs.csv < tail_scale.csv > gradient_rank.csv
+OPENBLAS_NUM_THREADS=1 python high_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv high_gradient_rank_pairs.csv < tail_scale.csv > high_gradient_rank.csv
+OPENBLAS_NUM_THREADS=1 python high_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv high_gradient_replication_pairs.csv < tail_scale.csv > high_gradient_replication.csv
+OPENBLAS_NUM_THREADS=1 python normalized_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv normalized_gradient_rank_pairs.csv < tail_scale.csv > normalized_gradient_rank.csv
+OPENBLAS_NUM_THREADS=1 python free_gradient_rank.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv free_gradient_rank_pairs.csv < tail_scale.csv > free_gradient_rank.csv
+OPENBLAS_NUM_THREADS=1 python free_gradient_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv free_gradient_replication_pairs.csv < tail_scale.csv > free_gradient_replication.csv
+OPENBLAS_NUM_THREADS=1 python predicted_assignment.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv predicted_assignment_pairs.csv < tail_scale.csv > predicted_assignment.csv
+OPENBLAS_NUM_THREADS=1 python assignment_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv assignment_replication_pairs.csv < tail_scale.csv > assignment_replication.csv
+OPENBLAS_NUM_THREADS=1 python skip_assignment.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv skip_assignment_pairs.csv < tail_scale.csv > skip_assignment.csv
+OPENBLAS_NUM_THREADS=1 python skip_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv skip_shuffle_pairs.csv < tail_scale.csv > skip_shuffle.csv
+OPENBLAS_NUM_THREADS=1 python positive_shuffle.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv positive_shuffle_pairs.csv < tail_scale.csv > positive_shuffle.csv
+OPENBLAS_NUM_THREADS=1 python equal_retained.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv equal_retained_pairs.csv < tail_scale.csv > equal_retained.csv
+OPENBLAS_NUM_THREADS=1 python equal_retained_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv equal_retained_replication_pairs.csv < tail_scale.csv > equal_retained_replication.csv
+OPENBLAS_NUM_THREADS=1 python continuous_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv continuous_width_pairs.csv < tail_scale.csv > continuous_width.csv
+OPENBLAS_NUM_THREADS=1 python continuous_width_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv continuous_width_replication_pairs.csv < tail_scale.csv > continuous_width_replication.csv
+OPENBLAS_NUM_THREADS=1 python midpoint_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_width_pairs.csv < tail_scale.csv > midpoint_width.csv
+OPENBLAS_NUM_THREADS=1 python width_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_direction_pairs.csv < tail_scale.csv > width_direction.csv
+OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
+# 図の再生成のみ Matplotlib が必要
+python plot_order.py
+python plot_partition.py
+python plot_cap.py
+```
