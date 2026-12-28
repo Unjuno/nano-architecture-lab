@@ -234,3 +234,35 @@ class ReportTablesTest(unittest.TestCase):
                        if scope == 'primary' and metric.endswith(f' {method}_minus_Q')]
             self.assertEqual(len(effects), 8)
             self.assertEqual(sum(x > 0. for x in effects), count)
+
+    def test_first_correlation(self):
+        _, archive = read_tables(221, 'first_correlation.csv')
+        note = (ROOT / 'docs' / 'experiments' / '221.md').read_text()
+        matches = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|\d+\.\d', s)]
+        self.assertEqual(len(matches), 40)
+        from examples.two_writes import run
+        for row in matches[:2]:
+            values = run(float(row[0]))[2]
+            self.assertEqual([float(x) for x in row[1:]], [float(f'{v:.6f}') for v in values])
+        cells = [(s, b) for s in ('0.00', '0.03') for b in ('0.50', '0.75', '0.90', '0.99', '1.00')]
+        for (sigma, b), row in zip(cells, matches[2:12], strict=True):
+            name = f'sigma={sigma} b={b}'
+            self.assertEqual(row[:2], [sigma, b])
+            self.assertEqual(row[2:], [f"{float(archive[name, k]['mean']):.6f}"
+                                       for k in 'F H T X P blank_H blank_X'.split()])
+        seen = set()
+        for rows, fields in [(matches[12:22], ['H_minus_T', 'H_minus_X', 'T_minus_X']),
+                             (matches[22:32], ['blank_H_minus_X', 'history']),
+                             (matches[32:], ['H_minus_P', 'T_minus_P'])]:
+            order = [(s, b) for s, b in cells if len(rows) == 10 or b != '1.00']
+            for row, (sigma, b) in zip(rows, order, strict=True):
+                self.assertEqual(row[:2], [sigma, b])
+                for value, metric in zip(row[2:], fields, strict=True):
+                    key = f'sigma={sigma} b={b} {metric}'
+                    self.check_interval(value, archive['primary', key])
+                    seen.add(key)
+        self.assertEqual(len(seen), 66)
+        from tools.plot_first_correlation import values
+        data = values()
+        self.assertEqual(data.shape, (4, 5, 3))
+        self.assertEqual(data[2, -1, 0], 0.)
