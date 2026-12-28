@@ -3,6 +3,7 @@
 [研究の概要](../README.md) ・ [実装](../predicted_memory.py) ・ [実行例](../examples/predicted_recall.py) ・ [テスト](../test_predicted_memory.py)
 
 `PredictedMemory` は[実験204](experiments/204.md)の R を1件ずつ実行する。
+[実験207](experiments/207.md)の `CompactMemory` では、指定キーのコピーも省き、出力の長さも補正する。
 入力は現在の単位キー、単位値、保持率と書き込み率。読みたい位置で一度だけ `mark=True` を渡す。
 指定値を別の配列に保存せず、書き込み前の予測から値の相関を推定する。
 
@@ -34,7 +35,7 @@ print(memory.recall(gate=0.).output)  # [[0. 0. 0.]]
 3. 現在の単位値 vₜ と xₜ のコサインを、隣接する値の内積の代わりにする。xₜ がゼロなら0を使う。
 4. その代用値で[1本の補助ベクトル](../single_trace.py)を更新する。指定後はこのベクトルを読み出しの方向にする。
 
-実験の一括評価コードは検算しやすいよう書き込み直前の予測を別に計算している。
+実験204の一括評価コードは検算しやすいよう書き込み直前の予測を別に計算している。
 この実装では同じ予測を再利用する。読み出す際に真の隣接内積や指定値を入力する必要はない。
 
 ### 配列の形と保持量
@@ -86,6 +87,52 @@ OPENBLAS_NUM_THREADS=1 python tools/verify_predicted_memory.py
 2行目の[検証ツール](../tools/verify_predicted_memory.py)は全8,192シードの各4時点で一括評価コードと照合し、
 相関を使わない方法との差を[公開したシード別の表](../innovation_trace_pairs.csv)とも比較する。
 この環境で検証したところ、各時点の平均二乗誤差の差は最大4.45 × 10⁻¹⁶未満だった。
+
+## 指定キーを別に保存せずに読み出す
+
+[実験207](experiments/207.md)の E_R を使う場合は `CompactMemory` を使う。
+書き込みは同じで、指定キーによる通常の読み出しを省き、長さも補助ベクトルから決める。
+
+```python
+from predicted_memory import CompactMemory
+
+memory = CompactMemory(batch=1, key_dim=2, value_dim=3)
+memory.write([[1., 0.]], [[1., 0., 0.]], alpha=.995, beta=1., mark=True)
+memory.write([[.8, .6]], [[-.6, .8, 0.]], alpha=.995, beta=.5)
+
+result = memory.recall()
+print(result.output.round(5))  # [[0.98866 0.10589 0.     ]]
+print(result.length.round(5))  # [0.99431]
+```
+
+[出力の計算](../energy_read.py)では、観測状態を Y、補助ベクトルを q とし、z = Yᵀ(q/‖q‖) の向きに
+長さ min(1, ‖q‖/‖z‖) の値を返す。`unit_limit` は長さを1に切り詰めたかを示す。
+q または z がゼロなら `absent=True` で出力はゼロになる。
+この方式には `ordinary` はなく、`recall` の引数は任意の `noise` のみ。
+
+指定後に保持する float64 配列の合計は、1系列あたり dp + d + 1 個。
+d = p = 16 では主状態が256個、追加が17個の **計273個** になる。
+指定キーのコピーを省けるのは、指定が1回で、読み出しの大きさを通常の読み出しに揃える必要がないからである。
+補助ベクトル自体には指定した位置のキーの寄与が含まれる。
+
+```sh
+python -m examples.compact_recall
+OPENBLAS_NUM_THREADS=1 python tools/verify_compact_memory.py
+```
+
+[実行例](../examples/compact_recall.py)は実験207の先頭128シード、指定後の保持率0.995、書き込み率0.5を使う。
+
+|追加件数|平均二乗誤差|出力の平均の長さ|単位長で制限した割合|
+|---:|---:|---:|---:|
+|1|0.29873|0.85173|5.1%|
+|8|0.33308|0.82961|4.7%|
+|32|0.46411|0.73431|1.6%|
+|128|0.81329|0.45445|0.4%|
+
+[テスト](../test_compact_memory.py)にはゼロ信号、キーと値の次元が異なる例、同じ座標軸への128回の完全上書きを含めた。
+[照合ツール](../tools/verify_compact_memory.py)は全16,384シードの4条件で、通常の長さによる制限を付けた G_R を外部で再計算し、
+[公開した G_R − E_R](../energy_gate_pairs.csv)と、各時点での両方式の平均、標準誤差、上限制限の頻度などを検証する。
+シードと条件の全65,536組で差を照合し、最大の絶対差は約4.44 × 10⁻¹⁶だった。
 
 ## 用途と範囲
 

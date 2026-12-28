@@ -22,7 +22,8 @@
 16,384シードで、保持率と書き込み率を変えた4条件とも4時点平均で改善しました。
 ただし、元の条件で128件後だけを見ると、通常の長さで制限したほうがわずかに低誤差でした。
 
-[4条件の図](docs/energy_gate.png) ・ [集計と95%同時区間](energy_gate.csv) ・ [独立照合](tools/verify_energy.py)
+この方式は指定キーを別に保存せず、16次元で主状態と17個の追加数値を使います。
+[実行例](examples/compact_recall.py) ・ [4条件の図](docs/energy_gate.png) ・ [集計と95%同時区間](energy_gate.csv) ・ [独立照合](tools/verify_energy.py)
 
 ### 読み出しの向きに必要な補助記憶
 
