@@ -1,7 +1,14 @@
 """One auxiliary vector reused across the two phases of a single marked read."""
 import numpy as np
 
-from trace_read import controls, propagate
+from trace_read import controls, dot, propagate
+
+
+def prediction_cosine(value, prediction):
+    """Return cos(value, prediction) for unit values, and zero for missing predictions."""
+    scale = np.linalg.norm(prediction, axis=-1)
+    return np.clip(np.divide(dot(value, prediction), scale, out=np.zeros_like(scale),
+                             where=scale > 0), -1., 1.)
 
 
 class SingleTrace:

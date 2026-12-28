@@ -6,20 +6,13 @@ import numpy as np
 from lab import step
 from marked_gate import LAGS, MARK, SIGMA, sample, schedules
 from seed_report import report
-from single_trace import SingleTrace
+from single_trace import SingleTrace, prediction_cosine as proxy
 from trace_read import WriteDirection, dot, read, reorient
 
 TEST = range(678000, 686192)
 METHODS = ('write', 'given', 'predicted', 'swap')
 WINDOWS = ('mark', 'next', 'transitions')
 DIAGNOSTICS = ('mae', 'wrong_sign')
-
-
-def proxy(value, prediction):
-    """Return cos(value, prediction) for unit values, and zero for missing predictions."""
-    scale = np.linalg.norm(prediction, axis=-1)
-    return np.clip(np.divide(dot(value, prediction), scale, out=np.zeros_like(scale),
-                             where=scale > 0), -1., 1.)
 
 
 def replay(keys, values, noise, corr, alpha, beta, *, mark=MARK, lags=LAGS):

@@ -6,11 +6,18 @@ import sys
 import numpy as np
 
 
+def write_with_prediction(state, key, value, *, alpha=1., beta=1.):
+    """Return the updated state and the pre-write prediction used in its delta."""
+    prior = alpha * state
+    prediction = np.einsum('bi,bij->bj', key, prior)
+    error = value - prediction
+    updated = prior + beta * key[:, :, None] * error[:, None, :]
+    return updated, prediction
+
+
 def step(state, key, value, query, *, alpha=1., beta=1., gate=1.):
     """State [batch, key_dim, value_dim]. Scalar controls, post-update read."""
-    prior = alpha * state
-    error = value - np.einsum('bi,bij->bj', key, prior)
-    updated = prior + beta * key[:, :, None] * error[:, None, :]
+    updated, _ = write_with_prediction(state, key, value, alpha=alpha, beta=beta)
     return updated, gate * np.einsum('bi,bij->bj', query, updated)
 
 
