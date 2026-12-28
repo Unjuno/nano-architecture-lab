@@ -333,6 +333,7 @@ OPENBLAS_NUM_THREADS=1 python read_direction.py read_direction_pairs.csv > read_
 OPENBLAS_NUM_THREADS=1 python trace_compare.py trace_compare_pairs.csv > trace_compare.csv
 OPENBLAS_NUM_THREADS=1 python trace_gates.py trace_gates_pairs.csv > trace_gates.csv
 OPENBLAS_NUM_THREADS=1 python trace_magnitudes.py > trace_magnitudes.csv
+OPENBLAS_NUM_THREADS=1 python split_trace.py split_trace_pairs.csv > split_trace.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

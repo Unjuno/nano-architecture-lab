@@ -15,7 +15,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 DESIGNS = {198: ('gate_guard', 619400), 199: ('crossed_gate', 627800),
            200: ('read_direction', 636200), 201: ('trace_compare', 644600),
-           202: ('trace_gates', 661200)}
+           202: ('trace_gates', 661200), 203: ('split_trace', 669600)}
 
 
 def length(x):
@@ -100,7 +100,26 @@ def trace_losses(key, h, base, state, noise, truth, write_column):
     return np.stack([*losses, *distances, *missing], -1).mean(0)
 
 
+def split_losses(key, h, base, state, noise, truth, column, before, after):
+    y = state+.03*noise
+    raw = (key.swapaxes(1, 2) @ y)[..., 0, :]
+    losses = []
+    for q in (column, before, after, h):
+        candidate = (q.swapaxes(1, 2) @ y)[..., 0, :]
+        if np.any(length(candidate) == 0):
+            raise ValueError('expected nonzero direction')
+        scale = length(raw)/length(candidate)
+        losses.append(np.mean(length(scale[..., None]*candidate-truth)**2, 0))
+    a, b, c, d = losses
+    zero = np.zeros_like(a)
+    # The three diagnostics are bounded by floating-point tolerance or exactly zero.
+    return np.column_stack([a, b, c, d, .5*(a+c-b-d), .5*(a+b-c-d), a+d-b-c,
+                            zero, zero, zero])
+
+
 def trial(number, seeds):
+    if number == 203:
+        return np.stack([split_losses(*args) for args in full_observations(seeds, parts=True)], 1)
     if number in (201, 202):
         conditions = [(.995, .5), (.98, .5), (.995, 1.), (.98, 1.)]
         result = []
@@ -120,6 +139,9 @@ def contrasts(number, data):
     if number == 199:
         v = average[:, 1, 4]
         return np.stack([v, v-average[:, 1, 5], average[:, 2, 5]-average[:, 1, 5]], 1)
+    if number == 203:
+        a, b, c, d = average.T[:4]
+        return np.column_stack([.5*(a+c-b-d), .5*(a+b-c-d), b-c, b-d, c-d])
     if number == 202:
         by_case = [contrasts(201, data[:, i]) for i in range(4)]
         gain = (data[..., 0]-data[..., 1]).mean(2).reshape(len(data), 2, 2)
