@@ -67,3 +67,23 @@ class ReportTablesTest(unittest.TestCase):
             self.assertEqual(swap[2], f'{mean("empirical"):.6f}')
             self.check_interval(swap[3], primary('gated_minus_empirical'))
             self.check_interval(swap[4], primary('swap_minus_empirical'))
+
+    def test_route_trace(self):
+        _, archive = read_tables(210, 'route_trace.csv')
+        note = (ROOT / 'docs' / 'experiments' / '210.md').read_text()
+        entries = [s.strip('|').split('|') for s in note.splitlines() if s.startswith('|')]
+        for i, beta in enumerate(('0.5', '1.0')):
+            losses, timeline = [row[1:] for row in entries if row[0] == beta]
+
+            def mean(key, lag='all'):
+                return float(archive[f'beta={beta} lag={lag}', key]['mean'])
+
+            keys = ('write', 'predicted', 'key_rule', 'sign_rule', 'swap')
+            self.assertEqual(losses, [f'{mean(k):.6f}' for k in keys])
+            gaps = [mean('write', t)-mean('sign_rule', t) for t in (1, 8, 32, 128)]
+            self.assertEqual(timeline, [f'{d:+.6f}'.replace('-', '−') for d in gaps])
+            intervals = [r for r in entries if ' − ' in r[0]]
+            self.assertEqual(len(intervals), 6)
+            for row in intervals:
+                metric = row[0].replace(' − ', '_minus_')
+                self.check_interval(row[1+i], archive['primary', f'beta={beta} {metric}'])

@@ -83,3 +83,12 @@ class RouteTraceTest(unittest.TestCase):
         np.testing.assert_allclose(data, other, rtol=0., atol=1e-12)
         np.testing.assert_allclose(np.column_stack(list(model.metrics(data)[0].values())),
                                    verify_route_trace.contrasts(other), rtol=0., atol=1e-12)
+
+    def test_chart_uses_the_same_four_delay_comparison(self):
+        from tools import plot_route_trace
+
+        differences, lags = plot_route_trace.values()
+        self.assertEqual(differences.shape, (2, 4, 3))
+        np.testing.assert_allclose(differences[:, 0, 0], lags.mean(1), rtol=0., atol=2e-11)
+        self.assertLess(lags[1, 0], 0.)
+        self.assertTrue((lags[1, 1:] > 0.).all())

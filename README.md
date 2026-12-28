@@ -13,6 +13,10 @@
 [実験206の独立追試](docs/experiments/206.md)でも元の条件で改善しましたが、直後のキーが直交すると、調べた4条件すべてで悪化しました。
 [キーと値の内積を変えた12条件の図](docs/transition_trace.png)
 
+[実験210](docs/experiments/210.md)では、次のキーの内積と予測の符号で、この2方式から一度だけ選びました。
+32,768シードの平均で、書き込み率0.5では両方式を改善しました。
+書き込み率1では直後の1件で悪化し、8、32、128件後の改善を打ち消しました。[時点別の図](docs/route_trace.png)
+
 [最小の実行例と使い方](docs/marked_recall.md) ・ [逐次実装](predicted_memory.py) ・ [全シードの照合](tools/verify_predicted_memory.py)
 
 ### 出力の大きさも補正する
