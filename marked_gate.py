@@ -62,9 +62,8 @@ def score(plan, observed, target):
     return np.stack([*losses, gate, path, abs(gate-gate[::-1])], -1)
 
 
-def replay(keys, values, noise, corr, alpha, beta, *, mark=MARK, lags=LAGS, sigma=SIGMA,
-           scorer=score):
-    """Stream both states and observe without writing the read noise back."""
+def stream(keys, values, noise, corr, alpha, beta, measure, *, mark=MARK, lags=LAGS):
+    """Read the same clean state at each requested delay without modifying it."""
     count, length, dim = keys.shape
     if (len(set(lags)) != len(lags) or min(lags) < 0 or mark < 0
             or mark+max(lags) >= length):
@@ -80,9 +79,16 @@ def replay(keys, values, noise, corr, alpha, beta, *, mark=MARK, lags=LAGS, sigm
         state, _ = step(state, k, v, k, alpha=alpha[t], beta=beta[t])
         if t in lookup:
             j = lookup[t]
-            observed = state.reshape(2, count, dim, -1)+sigma*noise[:, :, j]
-            scores[j] = scorer(moments.plan(sigma), observed, values[:, :, mark])
-    return np.stack(scores, axis=2).mean(0)
+            scores[j] = measure(moments, state.reshape(2, count, dim, -1), noise[:, :, j],
+                                values[:, :, mark])
+    return np.stack(scores, axis=1)
+
+
+def replay(keys, values, noise, corr, alpha, beta, *, mark=MARK, lags=LAGS, sigma=SIGMA,
+           scorer=score):
+    def measure(moments, state, perturbation, target):
+        return scorer(moments.plan(sigma), state+sigma*perturbation, target).mean(0)
+    return stream(keys, values, noise, corr, alpha, beta, measure, mark=mark, lags=lags)
 
 
 def trial(seeds):
