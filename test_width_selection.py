@@ -83,3 +83,37 @@ class SelectionPairsTest(unittest.TestCase):
                     for i, j, g, f, a, b in zip(draw, columns, gate, p, actual, q, strict=True)]
         computed = row_effects(archived, .55)
         np.testing.assert_allclose([6, 6, *row], computed, atol=1e-13, rtol=0.)
+
+    def test_direct_mixing_checks_both_kinds_and_the_midpoint(self):
+        from importlib.util import find_spec
+        if not find_spec('scipy'):
+            self.skipTest('requires SciPy for a separate assignment and multiplier solver')
+        from tools.verify_selection_outputs import direct
+        rng = np.random.default_rng(20811)
+        gates = np.tile([.9, .8, .7, .6, .25, .1], 2)
+        column = np.tile(np.arange(6), 2)
+        draw = np.repeat([0, 1], 6)
+        seen = np.zeros(2, dtype=int)
+        for _ in range(12):
+            upper = rng.uniform(.6, 1.8, (len(gates), 5))
+            lower = upper-rng.uniform(.2, .5, upper.shape)
+            power = rng.uniform(.1, 1., upper.shape)
+            truth = rng.uniform(0., 1., upper.shape)
+            forecast = power*(upper-rng.uniform(-.05, .15, upper.shape))
+            weights = rng.uniform(0., 1., upper.shape)
+            weights[::2, 1] = 0.
+            shift = .25*(lower-upper)
+            norm = weights.sum(-1)
+            q = (weights*power*shift**2).sum(1)/norm
+
+            def linear(signal):
+                return (2*weights*shift*(power*upper-signal)).sum(1)/norm
+
+            vals = np.stack((gates, gates, linear(forecast), q))
+            reference = model.policies((vals, draw, column), .5, linear(truth), q)
+            result = direct(gates, gates > .5, column, lower, upper, weights, power, truth,
+                            forecast, .25)
+            self.assertEqual(result[:2], (8, 4))
+            np.testing.assert_allclose(result[2:], reference, rtol=0., atol=1.e-14)
+            seen += [result[8], result[11]]
+        self.assertTrue((seen > 0).all())

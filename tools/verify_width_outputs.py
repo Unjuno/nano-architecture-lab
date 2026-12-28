@@ -25,7 +25,7 @@ def changes(widths, lower, upper, weight, power, signal, step):
     return (score(mixed)-score(upper))/weight.sum(-1)
 
 
-def direct(gate, group, column, lower, upper, weight, power, signal, forecast, step):
+def assignment(gate, group, lower, upper, weight, power, forecast, step):
     fraction = group.mean()
     n = len(gate)
     ranks = (2*rankdata(gate)-n-1)/(n-1)
@@ -55,6 +55,12 @@ def direct(gate, group, column, lower, upper, weight, power, signal, forecast, s
                       min(p[keep])-1e-9, max((p+2*q)[keep])+1e-9, xtol=1e-30)
         own[keep] = budget(root)
     np.testing.assert_allclose(old.sum(), own.sum(), rtol=0., atol=1e-10)
+    return cost, old, own
+
+
+def direct(gate, group, column, lower, upper, weight, power, signal, forecast, step):
+    cost, old, own = assignment(gate, group, lower, upper, weight, power, forecast, step)
+    keep = old > 0.
     swap = own.copy()
     pairs = different = 0
     for key in np.unique(column):
@@ -73,7 +79,7 @@ def direct(gate, group, column, lower, upper, weight, power, signal, forecast, s
             int(different > 0), first-second-quadratic, quadratic)
 
 
-def rows(records, scale, high, policy, threshold, seeds):
+def rows(records, scale, high, policy, threshold, seeds, *, evaluate=direct):
     cutoff, base, ratios = policy
     step = 1-(base+ratios[1])/2
     start = 0
@@ -90,8 +96,8 @@ def rows(records, scale, high, policy, threshold, seeds):
                 gates = gate[0, cols]
                 group = gates > threshold
                 if group.any() and not group.all():
-                    stats = direct(gates, group, cols, low[cols], top[cols], weight[cols],
-                                   a[used], target[used], estimate[used], step)
+                    stats = evaluate(gates, group, cols, low[cols], top[cols], weight[cols],
+                                     a[used], target[used], estimate[used], step)
                     yield seeds[start+index], *stats
         start += n
     if start != len(seeds):
