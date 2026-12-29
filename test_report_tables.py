@@ -1349,3 +1349,53 @@ class ReportTablesTest(unittest.TestCase):
                     sign = '+' if triple[1] > 0 else '-' if triple[2] < 0 else '?'
                     self.assertEqual(sign, {'BD': '++++', 'BR': '?-?-', 'BP': '?+?+'}[pair][j])
         self.assertEqual(len(checked), 80)
+
+    def test_residual_rank(self):
+        import numpy as np
+        from tools.plot_residual_rank import CASES, FIELDS, values
+        rows, archive = read_tables(240, 'residual_rank.csv')
+        self.assertEqual(len(rows), 92)
+        chart = values()
+        groups = [('risk', 'T4-T8 A4-A8 A8-X'), ('risk', 'T0-A0 T4-A4 T8-A8'),
+                  ('risk', 'U4-A4 U8-A8 O-A8'), ('loss', 'T4-T8 A4-A8 A8-X'),
+                  ('loss', 'A0-A2 A2-A4'), ('loss', 'T0-A0 T2-A2 T4-A4'),
+                  ('loss', 'T8-A8 U4-A4 U8-A8'), ('loss', 'O-A4 O-A8 O-X'),
+                  ('loss', 'Z-A4 Z-A8 keep80')]
+        overrides = {'risk_T4_minus_T8': '-+-+-+-+', 'risk_O_minus_A8': '++++-+--',
+                     'loss_T4_minus_T8': '-+?+-+-+', 'loss_O_minus_A8': '++++-+--',
+                     'loss_O_minus_A4': '++?+----', 'loss_Z_minus_A4': '++++-+--',
+                     'loss_Z_minus_A8': '++++-+-+', 'loss_keep80': '-+-+----'}
+        seen = set()
+        for i, (p, b, s) in enumerate(CASES):
+            short = f'p={p} beta={b}'
+            tag = short+' sigma='+s
+
+            def fmt(t, k):
+                return f"{float(archive[t+' lag=all', k]['mean']):.6f}"
+
+            for j, (kind, names) in enumerate([('loss', 'O X Z T4 T8 A0 A2 A4 A8'),
+                                                ('risk', 'O X T4 T8 A4 A8 U4 U8')]):
+                expected = [fmt(tag, kind+'_'+a) for a in names.split()]
+                self.assertEqual(rows[8*j+i], [s, p, b, *expected])
+            if not i % 2:
+                row = rows[16+i//2]
+                fields = ('lost4', 'trace_limit4', 'lost8', 'trace_limit8')
+                self.assertEqual(row[:-1], ['0.995', b, p, *[fmt(short, k) for k in fields]])
+                rec = archive['primary', short+' lost4_minus_lost8']
+                self.check_interval(row[-1], rec)
+                self.assertGreater(float(rec['joint_lower']), 0.)
+                seen.add(rec['metric'])
+            for j, (kind, keys) in enumerate(groups):
+                row = rows[20+8*j+i]
+                self.assertEqual(row[:3], [s, p, b])
+                for text, name in zip(row[3:], keys.split(), strict=True):
+                    field = kind+'_'+name.replace('-', '_minus_')
+                    rec = archive['primary', tag+' '+field]
+                    self.check_interval(text, rec)
+                    seen.add(rec['metric'])
+                    sign = '+' if float(rec['joint_lower']) > 0 else '-' if float(rec['joint_upper']) < 0 else '?'
+                    self.assertEqual(sign, overrides.get(field, '++++++++')[i])
+                    if field in FIELDS:
+                        vals = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                        np.testing.assert_array_equal(chart[FIELDS.index(field), i], vals)
+        self.assertEqual(len(seen), 212)

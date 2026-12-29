@@ -1,6 +1,6 @@
 # 指定値と最新値の情報を残し、行の内積の残りだけを圧縮する
 
-[研究の概要](../README.md) ・ [実験236](experiments/236.md) ・ [実験240の計画](protocols/240.md) ・ [逐次実装](../conditional_sketch.py)
+[研究の概要](../README.md) ・ [実験236](experiments/236.md) ・ [実験240の結果](experiments/240.md) ・ [事前計画](protocols/240.md) ・ [逐次実装](../conditional_sketch.py)
 
 ## 残す2方向と圧縮する部分
 
