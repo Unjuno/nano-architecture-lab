@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>実験結果を探す ｜ Nano Architecture Lab</title>
+<style>
+:root {
+  --ink:#152e36; --muted:#486167; --rule:#d5dfde; --green:#006252; --pale:#e4f3ed;
+  --paper:#f5f7f5; --white:#fff; --mono:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans CJK JP",sans-serif;
+  background:var(--paper); color:var(--ink); font-synthesis:none;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+header,main,footer {margin:auto; width:min(1320px,94vw)}
+header,.flex,.brand,.tools,.meta,.samples,.pager,footer {display:flex; align-items:center; gap:12px}
+header,.flex,footer {justify-content:space-between}
+header {border-bottom:1px solid var(--rule); padding:20px 0 16px; flex-wrap:wrap}
+.brand {font:600 1rem/1.5 var(--mono)}
+label,.small,.links,.tools,.meta,.samples {font-size:.83rem}
+.meta,.samples,.links,.tools,footer {flex-wrap:wrap}
+.small,.meta,.samples,.help,footer {color:var(--muted)}
+button,input,select {color:inherit; font:inherit}
+button,select,summary {cursor:pointer}
+button,select,input {background:var(--white); border:1px solid #bccdca; border-radius:7px}
+button,select {padding:7px 12px}
+button:hover,select:hover {border-color:var(--green);color:var(--green)}
+button:disabled {opacity:.45; cursor:default; color:var(--muted); border-color:var(--rule)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible {outline:3px solid #bb570c; outline-offset:2px}
+a {color:var(--green); text-underline-offset:4px; text-decoration-thickness:1px}
+h1 {font-size:clamp(1.6rem,2.9vw,2.15rem); margin:.54em 0 .36em}
+.title p {text-align:right; color:var(--muted); font-size:.9rem}
+.title strong {font:600 1.4rem var(--mono); color:var(--green)}
+#query {display:grid; grid-template-columns:minmax(270px,1fr) auto auto auto auto; align-items:end; gap:13px}
+#query label {display:flex; flex-direction:column; gap:6px; font-weight:600}
+#query select,#query button,#query input {font-size:.92rem; height:43px; font-weight:500}
+#query input {width:100%; padding:8px 38px; font-size:1rem}
+.search {position:relative}
+.search svg {position:absolute; left:12px; top:12px; pointer-events:none; color:var(--muted)}
+.samples {gap:7px; margin:12px 0 18px}
+.samples button {background:none; padding:4px 11px; border-color:var(--rule); font-size:.79rem; border-radius:16px}
+.samples button:hover {background:var(--white); border-color:var(--green)}
+#guide {margin-left:auto; color:var(--green); font-weight:600}
+.guide {max-width:940px; font-size:.88rem; margin:0 0 18px; color:var(--muted)}
+.guide p+p {margin-top:7px}
+#board {display:grid; grid-template-columns:minmax(260px,27%) minmax(0,1fr); gap:16px; align-items:start}
+aside,article,#empty {background:var(--white); border:1px solid var(--rule); border-radius:12px}
+aside {overflow:hidden}
+aside > .flex {border-bottom:1px solid var(--rule); padding:15px 16px}
+aside h2 {font-size:.96rem}
+#studies {overflow-y:auto; max-height:min(880px,78vh); padding:4px 0; scrollbar-width:thin; scrollbar-color:#9bafac transparent}
+#studies button {display:block; text-align:left; width:100%; padding:13px 17px;
+  border-radius:0; border:none; border-left:4px solid transparent; line-height:1.6}
+#studies button+button {border-top:1px solid #e3ebe8}
+#studies button:hover {background:#f6f9f7}
+#studies button[aria-pressed="true"] {border-left-color:var(--green); background:var(--pale)}
+#studies button:focus-visible {outline-offset:-4px}
+#studies .id {font:600 .91rem var(--mono); color:var(--green)}
+#studies .hits {font-size:.76rem; color:var(--muted)}
+#studies .name {display:block; margin-top:4px; font-size:.88rem; font-weight:500}
+#studies button[aria-pressed="true"] .name {font-weight:650}
+#compact {display:none}
+article {min-width:0}
+.intro {padding:19px 22px 16px}
+.article-topic {font-size:.83rem; font-weight:600; color:var(--green)}
+#heading {font-size:clamp(1.08rem,1.55vw,1.35rem); line-height:1.55; margin:8px 0}
+.meta {gap:5px 15px}
+.links {display:flex; gap:5px 18px; margin-top:12px; align-items:center}
+.tools {padding:12px 22px; border-block:1px solid var(--rule); justify-content:space-between; background:#f7faf9}
+#position {font-weight:600; font-variant-numeric:tabular-nums}
+#export {display:inline-flex; gap:6px; align-items:center; font-size:.8rem; color:var(--green); font-weight:600}
+.pager {gap:5px; flex-wrap:wrap}
+.pager button {padding:4px 10px; min-height:31px}
+#pages {padding-inline:5px; font:500 .83rem var(--mono)}
+table {width:100%; border-spacing:0; table-layout:fixed; text-align:right}
+thead th {font-size:.8rem; color:var(--muted); font-weight:500; padding:10px 7px; border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child {text-align:left; padding-left:22px; width:36%}
+th:last-child,td:last-child {width:13%; padding-right:18px}
+td {padding:11px 7px; font:500 .86rem/1.5 var(--mono); font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+tr+tr td {border-top:1px solid #e2e9e8}
+tbody tr:nth-child(even) {background:#fbfcfb}
+td small {display:block; font-size:.74rem; font-weight:400; color:var(--muted); margin-bottom:3px}
+td .measure {font-size:.84rem; font-weight:600; display:block}
+td .kind {font:500 .74rem/1.5 sans-serif; color:var(--muted)}
+td[data-col] {white-space:nowrap}
+td.mean {font-weight:650}
+.side {display:inline-block; font:600 .75rem/1.6 sans-serif; white-space:nowrap; color:var(--muted)}
+.side.above {color:#115c9c}
+.side.below {color:#863c7d}
+#footnote {border-top:1px solid var(--rule); padding:13px 22px 16px; font-size:.8rem; color:var(--muted)}
+#empty {padding:38px 20px; text-align:center; font-size:.95rem}
+#empty button {margin-top:15px}
+[hidden] {display:none!important}
+footer {font-size:.82rem; line-height:1.8; padding:24px 0 36px}
+@media(max-width:1170px) {
+  #query {grid-template-columns:minmax(235px,1fr) auto auto auto auto; gap:8px}
+  #query select, #query button {padding-inline:7px; font-size:.83rem}
+  #board {gap:11px}
+  #studies button {padding:10px 11px}
+  .intro,.tools,#footnote {padding-inline:16px}
+  th:first-child,td:first-child {padding-left:16px; width:32%}
+  th:last-child,td:last-child {width:13%; padding-right:11px}
+  td {font-size:.8rem; padding-inline:5px}
+}
+@media(max-width:990px) {
+  #query {grid-template-columns:1.35fr .85fr 1fr auto}
+  #query label:first-child {grid-column:1/-1}
+  #board {grid-template-columns:1fr}
+  aside {display:none}
+  #compact {display:flex; align-items:center; gap:10px; min-width:0}
+  #compact select {flex:1; min-width:0; height:42px}
+  #compact span {white-space:nowrap}
+  .samples {margin-bottom:13px}
+  td {font-size:.87rem}
+}
+@media(max-width:710px) {
+  .title {align-items:start; flex-direction:column; gap:2px; margin:12px 0}
+  h1 {margin:0}
+  .title p {font-size:.8rem}
+  .title strong {font-size:1rem}
+  header {padding:14px 0}
+  header a {display:none}
+  .brand {font-size:.87rem}
+  #query {grid-template-columns:1fr 1fr}
+  #query label {min-width:0}
+  #query select {width:100%; text-overflow:ellipsis}
+  .samples {gap:5px}
+  .samples button {font-size:.74rem; padding-inline:9px}
+  .samples span {display:none}
+  #guide {margin-left:0}
+  .meta,.links {font-size:.79rem}
+  .intro,.tools,#footnote {padding-inline:13px}
+  .tools {gap:9px}
+  table,tbody,tr,td {display:block}
+  thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  tr {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:13px}
+  tr+tr {border-top:1px solid var(--rule)}
+  tr+tr td {border-top:0}
+  td,td:first-child,td:last-child {padding:0; width:auto; text-align:left; font-size:clamp(.74rem,2.6vw,.9rem)}
+  td:first-child {grid-column:1/3; grid-row:1}
+  td:last-child {grid-column:3;grid-row:1;align-self:start;text-align:right}
+  td .measure {font-size:.85rem}
+  td[data-col]::before {content:attr(data-col); display:block; font:400 .73rem/1.75 sans-serif; color:var(--muted)}
+  .side {font-size:.75rem}
+}
+@media(max-width:390px) {
+  #compact {flex-direction:column; align-items:stretch; gap:5px}
+  td[data-col] {font-size:.7rem}
+  tr {gap:6px; padding:10px}
+  .pager {order:3; width:100%}
+}
+@media(max-width:360px) {
+  td[data-col] {font-size:.8rem; grid-column:1/-1; display:flex; align-items:center; justify-content:space-between}
+  td[data-col]::before {display:inline}
+  tr {row-gap:4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#006354"/>
+      <path d="M8 23V9L16 17L24 9V23" fill="none" stroke="#fff" stroke-width="2.5"/>
+      <circle cx="16" cy="22" r="2.1" fill="#c6f5cf"/>
+    </svg>Nano Architecture Lab
+  </span>
+  <a class="small" href="https://github.com/Unjuno/nano-architecture-lab/blob/main/README.md">研究の概要 ↗</a>
+</header>
+<main>
+  <div class="flex title">
+    <h1>実験結果を探す</h1>
+    <p id="totals"></p>
+  </div>
+  <noscript>この一覧には JavaScript が必要です。個別の結果は GitHub の実験一覧でも確認できます。</noscript>
+  <form id="query" aria-label="条件で絞り込む">
+    <label>番号・題名・指標を検索
+      <span class="search">
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/>
+        </svg>
+        <input type="search" id="term" placeholder="例　250  σ=1.00  C−J" autocomplete="off">
+      </span>
+    </label>
+    <label>テーマ<select id="topic"><option value="">すべてのテーマ</option></select></label>
+    <label>区間の種類<select id="kind"><option value="">すべての区間</option><option value="1">同時区間</option><option value="0">個別区間</option></select></label>
+    <label>ゼロとの関係<select id="sign"><option value="">すべて表示</option><option value="above">下端が正</option><option value="below">上端が負</option><option value="zero">ゼロを含む</option></select></label>
+    <button type="button" id="reset">条件をクリア</button>
+  </form>
+  <div class="samples">
+    <span>検索例</span>
+    <button type="button" data-search="250 σ=1.00 C−J">書き込みと出力</button>
+    <button type="button" data-search="238">16ビット保存</button>
+    <button type="button" data-search="216">指定値の読み出し</button>
+    <button type="button" data-search="196">出力の配分</button>
+    <button type="button" id="guide" aria-expanded="false" aria-controls="tips">表の読み方</button>
+  </div>
+  <section id="tips" class="guide" hidden>
+    <p>検索語を空白で区切ると、すべてに一致する区間だけが残ります。実験番号は3桁で指定します。条件は CSV の表記で入力できます。例は「p=64」「beta=0.5」「S_minus_J」です。</p>
+    <p>推定値と区間は元の表の尺度です。本文や図の1,000倍表示とは異なります。個別と同時の両方を掲載した行は2件に数えます。区間のない記述統計は元の集計 CSV にあります。</p>
+    <p>ゼロとの位置は元の上下端から判断しています。正負と改善の関係や、判定に使う最小の差は実験によって変わります。個別の解説で比較の向き、対象、事前の基準を確認してください。</p>
+    <p>検索と書き出しは端末内で動きます。資料のリンクを開くと GitHub の main に移ります。</p>
+  </section>
+  <div id="board">
+    <aside>
+      <div class="flex"><h2>実験を選ぶ</h2><span id="matches" class="small"></span></div>
+      <div id="studies" role="group" aria-label="検索結果"></div>
+    </aside>
+    <label id="compact"><span id="compact-label">実験を選ぶ</span><select id="select"></select></label>
+    <article aria-labelledby="heading">
+      <div class="intro">
+        <div id="topic-label" class="article-topic"></div>
+        <h2 id="heading"></h2>
+        <div class="meta" id="meta"></div>
+        <nav class="links" id="links" aria-label="選択した実験の関連資料"></nav>
+      </div>
+      <div class="tools">
+        <span id="position" role="status"></span>
+        <button type="button" id="export">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M10 1V13M5 8L10 13L15 8M2 13V18H18V13"/>
+          </svg>選択中の結果をCSV保存
+        </button>
+        <div class="pager">
+          <button type="button" id="prev" aria-label="前のページ">前へ</button>
+          <span id="pages"></span>
+          <button type="button" id="next" aria-label="次のページ">次へ</button>
+        </div>
+      </div>
+      <table aria-label="区間を掲載した比較">
+        <thead><tr><th scope="col">条件と指標</th><th scope="col">推定値</th><th scope="col">下端</th><th scope="col">上端</th><th scope="col">区間</th></tr></thead>
+        <tbody id="data"></tbody>
+      </table>
+      <p id="footnote">表示は有効数字6桁です。CSV保存では、この実験で条件に一致する全ページを元の精度で書き出します。区間の正負だけでは改善の有無は決まりません。</p>
+    </article>
+  </div>
+  <section id="empty" hidden role="status">
+    <p>条件に一致する区間はありません。検索語を減らすか、条件をクリアしてください。</p>
+    <button type="button" id="clear">すべて表示</button>
+  </section>
+</main>
+<footer>
+  <span>Gated DeltaNet　単一ヘッドの合成系列 ・ 収録表の区間のみ表示</span>
+  <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/experiments/README.md">GitHub で全実験を見る ↗</a>
+</footer>
+<script id="records" type="application/json">__PUBLISHED_INTERVALS__</script>
+<script id="search-model">
+"use strict";
+function normalize(value) {
+  return value.normalize("NFKC").toLowerCase().replace(/[−–—]/g, "-")
+    .replace(/_minus_/g, "-").replace(/σ/g, "sigma").replace(/β/g, "beta")
+    .replace(/α/g, "alpha").replace(/実験(?=\d{3})/g, "");
+}
+function indexStudy(item) {
+  const terms = normalize([item.id, item.topic, item.title, item.source, item.table].join(" "));
+  const index = item.rows.map(row => normalize(row[1] + " " + row[2]));
+  return {...item, terms, index};
+}
+function positionOf(row) {
+  if (Number(row[4]) > 0) return "above";
+  if (Number(row[5]) < 0) return "below";
+  return "zero";
+}
+function filterStudies(studies, {term="", topic="", kind="", sign=""}) {
+  const tokens = normalize(term).trim().split(/\s+/).filter(Boolean);
+  const matches = [];
+  for (const item of studies) {
+    if (topic && topic !== item.topic) continue;
+    const terms = tokens.filter(t => !/^#?\d{3}$/.test(t) && !item.terms.includes(t));
+    if (tokens.some(t => /^#?\d{3}$/.test(t) && Number(t.replace("#", "")) !== item.id)) continue;
+    const rows = item.rows.filter((row, i) =>
+      (!kind || kind === String(row[6])) && (!sign || sign === positionOf(row)) &&
+      terms.every(t => item.index[i].includes(t)));
+    if (rows.length) matches.push({item, rows});
+  }
+  return matches;
+}
+function number(value) {
+  const x = Number(value);
+  if (x === 0) return "0";
+  const v = Math.abs(x);
+  const text = (v < .0001 || v >= 100000) ? x.toExponential(5) : x.toPrecision(6);
+  return text.replace(/-/g, "−");
+}
+function csvText(item, rows) {
+  const table = [["experiment","title","summary","record","context","metric","estimate","lower","upper","interval"]];
+  for (const [n, context, metric, x, lo, hi, joint] of rows) {
+    table.push([item.id, item.title, item.table, n, context, metric, x, lo, hi, joint ? "joint" : "individual"]);
+  }
+  const escape = value => '"' + String(value).replace(/"/g, '""') + '"';
+  return table.map(row => row.map(escape).join(",")).join("\r\n") + "\r\n";
+}
+</script>
+<script>
+"use strict";
+const id = name => document.getElementById(name);
+const records = JSON.parse(id("records").textContent).map(indexStudy);
+const perPage = 10;
+const format = n => n.toLocaleString("ja-JP");
+const base = "https://github.com/Unjuno/nano-architecture-lab/blob/main/";
+const filters = ["term","topic","kind","sign"];
+const kinds = {above:"正", below:"負", zero:"ゼロを含む"};
+let matches = [];
+let selected;
+let page = 0;
+function element(tag, value, cls) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (cls) node.className = cls;
+  return node;
+}
+function link(name, url) {
+  const a = element("a", name);
+  a.href = base + url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+function changePage(newPage) {
+  const {rows} = selected;
+  const pages = Math.ceil(rows.length / perPage);
+  page = Math.max(0, Math.min(newPage, pages - 1));
+  id("prev").disabled = page === 0;
+  id("next").disabled = page >= pages - 1;
+  id("pages").textContent = (page + 1) + " / " + pages;
+  const start = page * perPage;
+  const end = Math.min(rows.length, start + perPage);
+  id("position").textContent = "実験" + selected.item.id + "　" + (start+1) + "〜" + end + " / " + rows.length + "区間";
+  const body = document.createDocumentFragment();
+  for (const row of rows.slice(start, end)) {
+    const [record, context, name, x, lo, hi, joint] = row;
+    const tr = element("tr");
+    const key = element("td");
+    const extra = context.replace("scope=primary","主比較").replace("scope=secondary","副次比較");
+    key.append(element("small", (extra ? extra+"  ·  " : "") + "CSV " + record + "行目"));
+    key.append(element("span", name, "measure"));
+    tr.append(key);
+    for (const [label, value] of [["推定値",x],["下端",lo],["上端",hi]]) {
+      const cell = element("td", number(value), label === "推定値" ? "mean" : "");
+      cell.title = value;
+      cell.dataset.col = label;
+      tr.append(cell);
+    }
+    const kind = element("td");
+    const side = positionOf(row);
+    kind.append(element("small", joint ? "同時区間" : "個別区間", "kind"),element("span",kinds[side],"side "+side));
+    tr.append(kind);
+    body.append(tr);
+  }
+  id("data").replaceChildren(body);
+}
+function selectStudy(value) {
+  selected = matches.find(({item}) => item.id === Number(value)) || matches[0];
+  if (!selected) return;
+  const {item} = selected;
+  id("select").value = item.id;
+  for (const button of id("studies").children) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.id) === item.id));
+  }
+  id("topic-label").textContent = "実験" + item.id + "　/　" + item.topic;
+  id("heading").textContent = item.title;
+  const info = ["評価 " + format(item.total) + "シード"];
+  if (item.subset) info.push("比較対象 " + format(item.subset) + "シード");
+  if (item.id === 219) info.push("32系列ずつ 1,024ブロック");
+  info.push(item.table);
+  id("meta").replaceChildren(...info.map(t => element("span", t)));
+  const paths = [["解説と再現手順","docs/experiments/"+item.id+".md"],["集計CSV",item.table]];
+  if (item.pair) paths.push(["シード別CSV", item.pair]);
+  if (item.figure) paths.push(["図", "docs/"+item.figure]);
+  paths.push(["実装",item.source]);
+  if (item.plan) paths.push(["事前計画","docs/protocols/"+item.id+".md"]);
+  id("links").replaceChildren(...paths.map(pair => link(...pair)));
+  id("export").title = "実験" + item.id + "　該当する" + selected.rows.length + "区間を保存";
+  changePage(0);
+}
+function refresh(first=false) {
+  matches = filterStudies(records, Object.fromEntries(filters.map(field => [field,id(field).value])));
+  const total = matches.reduce((n, result) => n + result.rows.length, 0);
+  id("totals").replaceChildren("実験129以降　",element("strong", format(matches.length))," 件　",element("strong", format(total))," 区間");
+  id("matches").textContent = format(matches.length)+"件";
+  id("compact-label").textContent = "実験を選ぶ（"+matches.length+"件）";
+  id("board").hidden = !matches.length;
+  id("empty").hidden = Boolean(matches.length);
+  const list = document.createDocumentFragment();
+  const options = document.createDocumentFragment();
+  for (const {item,rows} of matches) {
+    const button = element("button");
+    button.type = "button";
+    button.dataset.id = item.id;
+    const line = element("span", undefined, "flex");
+    line.append(element("span", "実験 "+item.id, "id"),element("span", rows.length+"区間", "hits"));
+    button.append(line, element("span", item.title, "name"));
+    button.addEventListener("click", () => selectStudy(item.id));
+    list.append(button);
+    options.append(new Option(item.id + "　" + item.title, item.id));
+  }
+  id("studies").replaceChildren(list);
+  id("select").replaceChildren(options);
+  selectStudy(first ? 0 : selected?.item.id);
+  const active = id("studies").querySelector('[aria-pressed="true"]');
+  id("studies").scrollTop = active ? active.offsetTop - id("studies").offsetTop : 0;
+}
+function clearFilters(value="") {
+  for (const field of filters) id(field).value = field === "term" ? value : "";
+  refresh(true);
+}
+for (const topic of [...new Set(records.map(d => d.topic))]) {
+  id("topic").append(new Option(topic, topic));
+}
+id("query").addEventListener("submit", e => {e.preventDefault(); refresh();});
+for (const field of filters) id(field).addEventListener("input", () => refresh());
+for (const button of document.querySelectorAll("[data-search]")) {
+  button.addEventListener("click", () => clearFilters(button.dataset.search));
+}
+for (const name of ["clear","reset"]) id(name).addEventListener("click", () => clearFilters());
+id("prev").addEventListener("click", () => changePage(page - 1));
+id("next").addEventListener("click", () => changePage(page + 1));
+id("select").addEventListener("change", e => selectStudy(e.target.value));
+id("guide").addEventListener("click", () => {
+  id("tips").hidden = !id("tips").hidden;
+  id("guide").setAttribute("aria-expanded", String(!id("tips").hidden));
+});
+id("export").addEventListener("click", () => {
+  if (!selected) return;
+  const body = "\ufeff" + csvText(selected.item, selected.rows);
+  const url = URL.createObjectURL(new Blob([body], {type:"text/csv;charset=utf-8"}));
+  const a = element("a");
+  a.href = url;
+  a.download = "experiment-" + selected.item.id + "-intervals.csv";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+refresh(true);
+</script>
+</body>
+</html>

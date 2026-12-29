@@ -2,7 +2,7 @@
 
 再帰状態に何が残り、書き込みゲートと出力ゲートがそれぞれ何を変えるかを、単一ヘッドの合成系列で検証しています。
 
-[実験一覧](docs/experiments/README.md) ・ [再現手順](docs/reproduce.md) ・ [再計算の照合記録](docs/replication_audit.md) ・ [基本実装](lab.py) ・ [ライセンス](LICENSE)
+[実験一覧](docs/experiments/README.md) ・ [結果を検索](docs/result_guide.md) ・ [再現手順](docs/reproduce.md) ・ [再計算の照合記録](docs/replication_audit.md) ・ [基本実装](lab.py) ・ [ライセンス](LICENSE)
 
 **同じ「出力ゼロ」でも、記憶は同じか。** [3つの条件を比べる](docs/controls.md) ・ [操作できる例を保存する](docs/gate_demo.html)
 
