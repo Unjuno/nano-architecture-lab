@@ -1,5 +1,4 @@
 """Keep the published notes, commands and checked-in result tables connected."""
-from collections import Counter
 import re
 import unittest
 
@@ -27,5 +26,8 @@ class CatalogTest(unittest.TestCase):
             commands.extend(section.split('```sh\n')[1].split('\n```')[0].splitlines())
         recipe = (catalog.NOTES.parent / 'reproduce.md').read_text().split('## 全実験のコマンド')[1]
         expected = [cmd for cmd in recipe.splitlines() if 'python ' in cmd and '.py' in cmd]
-        self.assertEqual(Counter(commands), Counter(expected))
+        # Simulations are in experiment order. Legacy standalone plots come last.
+        simulations = [line for line in commands if not line.startswith('python plot_')]
+        self.assertEqual(simulations, expected[:len(simulations)])
+        self.assertCountEqual(commands, expected)
         self.assertEqual(outputs, {path.name for path in catalog.ROOT.glob('*.csv')})

@@ -44,6 +44,25 @@ python tools/reproduce.py 207 --figures-only --keep fig-207
 `python tools/seed_audit.py` でプログラムの定義と公開した表を再照合できます。実験結果を追加した後は `--write` で記録を更新できます。
 データを最初から生成し直した実験については、[再計算の記録](replication_audit.md)を参照してください。
 
+## 収録したシード別の差から同時区間を検算する
+
+[同時区間の照合ツール](../tools/verify_seed_report.py)は、シミュレーションを再実行せず、
+シードごとの主比較の差から平均、標準誤差、95%同時区間の両端、共通の係数を再計算します。以下は実験217だけ、複数の番号、指定値実験の全件の順です。
+
+```sh
+OPENBLAS_NUM_THREADS=1 python tools/verify_seed_report.py --experiment 217
+OPENBLAS_NUM_THREADS=1 python tools/verify_seed_report.py --experiment 197 216 219
+OPENBLAS_NUM_THREADS=1 python tools/verify_seed_report.py --marked
+```
+
+対象は結果を収録した実験197以降の指定値実験です。過去の割当方法を追試する実験208は別形式なので含めません。
+番号から比較表と評価範囲を取得し、シードの順番を確認します。実験219は分母を共有した32系列を1組として再抽出します。
+実験197では比較表に同居する各方式の誤差と差の列の整合性も確認します。
+
+各実験で復元抽出を20,000回行い、数値は相対許容差10⁻⁹、絶対許容差10⁻¹⁴で照合します。
+同時区間は実験ごとに作り、複数の実験の主比較を合わせて1つの区間群にすることはありません。
+この方法ではシード別の値そのものや時点別の記述統計は再生成しません。元のシミュレーションから検証するには `tools/reproduce.py` を使ってください。
+
 ## 同時区間の計算
 
 [同時区間の実装](../paired_intervals.py)は、1回の復元抽出で全比較に同じシードの並びを使います。
@@ -318,6 +337,7 @@ OPENBLAS_NUM_THREADS=1 python free_coefficient.py phase_levels.csv block_levels.
 OPENBLAS_NUM_THREADS=1 python equal_rows.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_rows.csv
 OPENBLAS_NUM_THREADS=1 python equal_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > equal_seeds.csv
 OPENBLAS_NUM_THREADS=1 python common_seeds.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > common_seeds.csv
+OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 OPENBLAS_NUM_THREADS=1 python common_replication.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv common_pairs.csv < tail_scale.csv > common_replication.csv
 OPENBLAS_NUM_THREADS=1 python paired_sign.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv sign_pairs.csv < tail_scale.csv > paired_sign.csv
 OPENBLAS_NUM_THREADS=1 python row_wins.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv row_win_pairs.csv < tail_scale.csv > row_wins.csv
@@ -354,7 +374,6 @@ OPENBLAS_NUM_THREADS=1 python continuous_width_replication.py phase_levels.csv b
 OPENBLAS_NUM_THREADS=1 python midpoint_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv midpoint_width_pairs.csv < tail_scale.csv > midpoint_width.csv
 OPENBLAS_NUM_THREADS=1 python width_direction.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_direction_pairs.csv < tail_scale.csv > width_direction.csv
 OPENBLAS_NUM_THREADS=1 python paired_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv paired_width_pairs.csv paired_width_inputs.csv < tail_scale.csv > paired_width.csv
-OPENBLAS_NUM_THREADS=1 python seed_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv < tail_scale.csv > seed_selection.csv
 OPENBLAS_NUM_THREADS=1 python marked_gate.py marked_gate_pairs.csv > marked_gate.csv
 OPENBLAS_NUM_THREADS=1 python gate_guard.py gate_guard_pairs.csv > gate_guard.csv
 OPENBLAS_NUM_THREADS=1 python crossed_gate.py crossed_gate_pairs.csv > crossed_gate.csv

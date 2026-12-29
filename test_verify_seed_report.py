@@ -30,3 +30,40 @@ class VerifySeedReportTest(unittest.TestCase):
             path.write_text(path.read_text().replace('primary,x,15,', 'primary,x,17,'))
             with self.assertRaisesRegex(ValueError, 'seed counts'):
                 verify(path, 437)
+
+    def test_catalogued_reports_and_legacy_layout(self):
+        from tools.verify_seed_report import marked_reports, read_pairs
+        numbers = [197, 198, 219]
+        reports = marked_reports(numbers)
+        self.assertEqual([n for n, _, _ in reports], numbers)
+        for (_, path, seeds), count in zip(reports, (2, 4, 104), strict=True):
+            primary, sample = read_pairs(path, seeds)
+            self.assertEqual(len(primary), count)
+            self.assertEqual(sample.shape, (len(seeds), count))
+        self.assertEqual(reports[-1][2].step, 32)
+        with self.assertRaises(ValueError):
+            marked_reports([208])
+        with self.assertRaises(ValueError):
+            marked_reports([198, 198])
+
+    def test_duplicate_columns_truncated_intervals_and_changed_seeds(self):
+        from tools.verify_seed_report import read_pairs
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'summary.csv'
+            paired = Path(folder)/'summary_pairs.csv'
+            with path.open('w') as out, paired.open('w') as pairs:
+                report(out, pairs, range(11, 14), {'x': [1., 2., 3.]}, {}, rng_seed=198)
+            raw = paired.read_text()
+            lines = path.read_text().splitlines()
+            with self.assertRaisesRegex(ValueError, 'seed sequence'):
+                read_pairs(path, range(12, 15))
+            for malformed in (raw.replace('seed,x', 'seed,x,x'), raw.replace('12,2.0', '12,2.0,4.0'),
+                              raw.replace('12,2.0', '12,nan')):
+                paired.write_text(malformed)
+                with self.assertRaises(ValueError):
+                    read_pairs(path)
+            paired.write_text(raw)
+            for malformed in (lines+[lines[-1]], [lines[0], lines[1].rsplit(',', 1)[0]+',']):
+                path.write_text('\n'.join(malformed)+'\n')
+                with self.assertRaises(ValueError):
+                    read_pairs(path)
