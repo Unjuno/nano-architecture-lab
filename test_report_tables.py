@@ -1399,3 +1399,33 @@ class ReportTablesTest(unittest.TestCase):
                         vals = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
                         np.testing.assert_array_equal(chart[FIELDS.index(field), i], vals)
         self.assertEqual(len(seen), 212)
+
+    def test_storage_precision(self):
+        import numpy as np
+        from tools.plot_storage_precision import CASES, FIELDS, values
+        rows, records = read_tables(238, 'storage_precision.csv')
+        self.assertEqual(len(rows), 72)
+        fig = values()
+        fields = ('N_minus_K', 'D_minus_B', 'D_minus_C', 'X_minus_K', 'S_minus_K',
+                  'B_minus_K', 'X_minus_J', 'interaction', 'B_minus_C', 'dB_minus_dC')
+        signs = []
+        for i, (p, b, s) in enumerate(CASES):
+            tag = f'p={p} beta={b} sigma={s}'
+            table = rows[i::12]
+            for r in table:
+                self.assertEqual(r[:3], [s, p, b])
+            for r, names in [(table[0], 'NKJXDSBC'), (table[-1], ['dX', 'dB', 'dC', 'limited'])]:
+                self.assertEqual(r[3:], [f"{float(records[tag+' lag=all', k]['mean']):.6f}" for k in names])
+            signs.append([])
+            for item, name in zip([v for r in table[1:5] for v in r[3:]], fields, strict=True):
+                entry = records['primary', tag+' '+name]
+                values_scaled = {k: 1000.*float(entry[k]) for k in ('mean', 'joint_lower', 'joint_upper')}
+                self.check_interval(item, values_scaled)
+                lo, hi = values_scaled['joint_lower'], values_scaled['joint_upper']
+                signs[-1].append(int(lo > 0.)-int(hi < 0.))
+                if name in FIELDS:
+                    np.testing.assert_array_equal(fig[FIELDS.index(name), i], list(values_scaled.values()))
+        for part, total in [(signs, [12, 12, 12, 6, 0, 5, 5, 0, -10, -11]),
+                            (signs[4:8], [4, 4, 4, 3, 0, 3, 3, 0, -4, -4])]:
+            np.testing.assert_array_equal(np.sum(part, axis=0), total)
+            np.testing.assert_array_equal(np.sum(np.abs(part), axis=0), np.abs(total))

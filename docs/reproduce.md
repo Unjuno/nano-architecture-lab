@@ -446,6 +446,7 @@ OPENBLAS_NUM_THREADS=1 python history_rank.py history_rank_pairs.csv > history_r
 OPENBLAS_NUM_THREADS=1 python probe_phases.py probe_phases_pairs.csv > probe_phases.csv
 OPENBLAS_NUM_THREADS=1 python measured_moments.py measured_moments_pairs.csv > measured_moments.csv
 OPENBLAS_NUM_THREADS=1 python prefix_weight.py prefix_weight_pairs.csv > prefix_weight.csv
+OPENBLAS_NUM_THREADS=1 python storage_precision.py storage_precision_pairs.csv > storage_precision.csv
 OPENBLAS_NUM_THREADS=1 python repair_cross.py repair_cross_pairs.csv > repair_cross.csv
 OPENBLAS_NUM_THREADS=1 python residual_rank.py residual_rank_pairs.csv > residual_rank.csv
 OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv

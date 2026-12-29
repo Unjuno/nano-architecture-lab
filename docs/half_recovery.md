@@ -1,6 +1,6 @@
 # 保存した係数の丸めが、次の書き込みにどう戻るか
 
-[研究の概要](../README.md) ・ [実験228](experiments/228.md) ・ [実験238の計画](protocols/238.md) ・ [実装](../half_query.py) ・ [2行の例](../examples/half_recovery.py)
+[研究の概要](../README.md) ・ [実験228](experiments/228.md) ・ [実験238の結果](experiments/238.md) ・ [事前計画](protocols/238.md) ・ [実装](../half_query.py) ・ [2行の例](../examples/half_recovery.py)
 
 ## 係数を作る向きと戻す向き
 
