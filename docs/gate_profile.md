@@ -1,6 +1,6 @@
 # 1回の書き込みと出力ゲートを一緒に決める
 
-[実験250の計画](protocols/250.md) ・ [実験248の式](terminal_cost.md) ・ [実装](../gate_profile.py) ・ [2次元の例](../examples/joint_gate.py)
+[実験250の結果](experiments/250.md) ・ [事前計画](protocols/250.md) ・ [実験248の式](terminal_cost.md) ・ [実装](../gate_profile.py) ・ [2次元の例](../examples/joint_gate.py)
 
 最新の値を強く書き、読むときには小さくする。この組み合わせは、雑音が**読み出すときだけ**加わる場合に誤差を減らし得る。
 書き込みは古いキーへの答えも変える。出力ゲートは最新の1件を読むときだけ使う。両者を同時に決める費用を求める。

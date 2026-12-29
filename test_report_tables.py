@@ -1514,3 +1514,79 @@ class ReportTablesTest(unittest.TestCase):
                     self.assertEqual(printed, f'{x:+.6f} [{lo:+.6f}, {hi:+.6f}]'.replace('-', '−'))
                     self.assertEqual('+' if lo > 0. else '-' if hi < 0. else '?', sign[k])
         self.assertEqual(len(checked), 112)
+
+    def test_joint_terminal(self):
+        from collections import Counter
+        from itertools import product
+        import numpy as np
+        from tools.plot_joint_terminal import CASES, FIELDS, LEVELS, values
+        rows, archive = read_tables(250, 'joint_terminal.csv')
+        data = values()
+        self.assertEqual(len(rows), 8+16*5+4+8+24)
+        self.assertEqual(len(archive), 264+1096)
+        self.assertEqual(data.shape, (2, 3, 8, 3))
+        checked = set()
+        signs = Counter()
+
+        def check(row, prefix, base, fields):
+            for text, field in zip(row[len(prefix):], fields, strict=True):
+                name = base+' '+field
+                self.assertNotIn(name, checked)
+                checked.add(name)
+                rec = archive['primary', name]
+                x, lo, hi = [float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                expected = f'{1000*x:+.6f} [{1000*lo:+.6f}, {1000*hi:+.6f}]'
+                self.assertEqual(text, expected.replace('-', '−'))
+                sign = '+' if lo > 1.e-9 else '-' if hi < -1.e-9 else '?'
+                signs[field, sign] += 1
+            self.assertEqual(row[:len(prefix)], [x.replace('-', '−') for x in prefix])
+
+        groups = ('R_minus_O O_minus_W S_minus_T', 'S_minus_J T_minus_J interaction',
+                  'S_minus_C C_minus_J over80', 'new_C_minus_J past_C_minus_J response_minus_one',
+                  'V_minus_S V_minus_J')
+        for i, (a, r, history) in enumerate(CASES):
+            base = f'a={a} r={r} {history}'
+            check(rows[i], [a, r, history], base, ['R_minus_W'])
+            for h, sigma in enumerate(LEVELS):
+                for j, fields in enumerate(groups):
+                    level = '0.00' if j == 4 and not h else sigma
+                    check(rows[8+j*16+2*i+h], [a, r, history, level],
+                          base+' sigma='+level, fields.split())
+                for k, field in enumerate(FIELDS):
+                    record = archive['primary', base+' sigma='+sigma+' '+field]
+                    np.testing.assert_array_equal(data[h, k, i], [1000.*float(record[f]) for f in
+                                                                 ('mean', 'joint_lower', 'joint_upper')])
+            for h, sigma in enumerate(('0.00', *LEVELS)):
+                label = base+' sigma='+sigma
+                row = rows[100+3*i+h]
+                expected = [f"{float(archive[label+' J', key]['mean']):.6f}"
+                            for key in ('gate', 'response', 'length2')]
+                counts = [str(round(4096*float(archive[label, k]['mean'])))
+                          for k in ('J_above', 'C_full', 'J_open')]
+                self.assertEqual(row, [a, r.replace('-', '−'), history, sigma, *expected, *counts])
+        for i, (a, r) in enumerate(product(('0.93', '0.99'), ('-0.6', '+0.6'))):
+            for h, sigma in enumerate(('0.00', *LEVELS)):
+                k = 88+i if h == 0 else 92+2*i+h-1
+                fields = [m+'_A_minus_B' for m in ('RW' if not h else 'OCJ')]
+                check(rows[k], [a, r, sigma], f'a={a} r={r} sigma={sigma}', fields)
+        self.assertEqual(checked, {m for s, m in archive if s == 'primary'})
+        for k in ('R_minus_O', 'S_minus_J', 'T_minus_J', 'S_minus_C', 'C_minus_J',
+                  'new_C_minus_J', 'response_minus_one', 'V_minus_S', 'V_minus_J'):
+            self.assertEqual(signs[k, '+'], 16)
+        for k in ('interaction', 'past_C_minus_J'):
+            self.assertEqual(signs[k, '-'], 16)
+        self.assertEqual(signs['S_minus_T', '+'], 13)
+        self.assertEqual(signs['S_minus_T', '-'], 3)
+        self.assertEqual(signs['over80', '+'], 10)
+        self.assertEqual(signs['O_minus_W', '-'], 11)
+        self.assertEqual(signs['O_minus_W', '?'], 1)
+        for k in ('J_A_minus_B', 'C_A_minus_B', 'O_A_minus_B', 'R_minus_W'):
+            self.assertEqual(signs[k, '+'], 8)
+        for k in ('R_A_minus_B', 'W_A_minus_B'):
+            self.assertEqual(signs[k, '+'], 4)
+        note = (ROOT/'docs'/'experiments'/'250.md').read_text()
+        for mode in 'ROWSTCJ':
+            label = 'a=0.93 r=-0.6 A sigma=1.00 '+mode
+            means = [f"{float(archive[label, key]['mean']):.6f}"
+                     for key in ('loss', 'new', 'past', 'gate', 'response', 'length2')]
+            self.assertIn('|'+mode+'|'+'|'.join(means)+'|', note)
