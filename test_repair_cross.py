@@ -114,3 +114,26 @@ class ProjectionTest(unittest.TestCase):
                                        rtol=0., atol=1.e-8)
         with self.assertRaises(ValueError):
             metrics(data[..., :-1])
+
+    def test_key_span_gives_null_cost_without_later_values_or_writing_rates(self):
+        from tools.verify_null_cost import sample
+        seeds = range(774, 779)
+        by_keys = sample(seeds)
+        full = trial(seeds, widths=(4,))[:, 0]
+        for j in (0, 1):
+            for h, sigma in enumerate((.03, .3)):
+                np.testing.assert_array_equal(full[:, j, h, :, FIELDS.index('rank')], by_keys[..., 0])
+                np.testing.assert_allclose(full[:, j, h, :, FIELDS.index('null_cost')],
+                                           by_keys[..., 1]/sigma**2, atol=1.e-8, rtol=0.)
+
+    def test_span_accepts_repeated_keys_but_omits_zero_writes(self):
+        from tools.verify_null_cost import null_energy
+        mark = np.array([[1.], [0.], [0.]])
+        keys = np.array([[0., 1., 0.], [0., -1., 0.]])
+        prior = np.array([.5, .25, 1.])
+        rank, energy = null_energy(mark, prior, keys, .75)
+        self.assertEqual(rank, 2)
+        self.assertAlmostEqual(energy, .75**2)
+        rank, energy = null_energy(mark, prior, keys[:0], .75)
+        self.assertEqual(rank, 1)
+        self.assertAlmostEqual(energy, .75**2*(1.+.25**2))

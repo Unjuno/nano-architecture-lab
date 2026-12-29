@@ -1188,3 +1188,37 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(code.shape, (1, 4))
         self.assertLessEqual(np.linalg.norm(result), 1.+1.e-14)
         self.assertGreaterEqual(loss, 0.)
+
+    def test_repair_cross(self):
+        from tools.plot_repair_cross import CASES, values
+        rows, records = read_tables(239, 'repair_cross.csv')
+        self.assertEqual(len(rows), 100)
+        share = values()
+        seen = set()
+        for i, (p, b, s) in enumerate(CASES):
+            tag = f'p={p} beta={b} sigma={s}'
+
+            def check(row, fields):
+                self.assertEqual(row[:3], [s, p, b])
+                for item, name in zip(row[3:], fields, strict=True):
+                    rec = records['primary', tag+' '+name]
+                    seen.add(rec['metric'])
+                    self.check_interval(item, rec)
+                    if name.endswith('_half') and not (name == 'risk_half' and p in ('4', '16') and s == '0.03'):
+                        self.assertLess(float(rec['joint_upper']), 0.)
+                    else:
+                        self.assertGreater(float(rec['joint_lower']), 0.)
+
+            for j, kind in enumerate(('loss_', 'risk_')):
+                def mean(mode):
+                    return float(records[tag+' lag=all', kind+mode]['mean'])
+                self.assertEqual(rows[i+16*j], [s, p, b]+[f'{mean(m):.6f}' for m in 'UNDPXO'])
+                frac = (mean('U')-mean('P'))/(mean('U')-mean('X'))
+                self.assertAlmostEqual(share[i, 1-j], frac, places=12)
+                check(rows[i+32+32*j], [kind+k for k in ('U_minus_P', 'D_minus_P', 'half')])
+                check(rows[i+48+32*j], [kind+k for k in ('P_minus_X', 'P_minus_O')])
+            if p == '4':
+                check(rows[96+i], ['risk_U_minus_N', 'risk_N_minus_P', 'loss_U_minus_N', 'loss_N_minus_P'])
+            else:
+                self.assertEqual(float(records[tag+' lag=all', 'rank']['mean']), 16.)
+        self.assertEqual(len(seen), 176)

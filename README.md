@@ -61,6 +61,7 @@
 |直前のキーで内積を推定するとどうなるか|残差を使うと推定誤差は8条件で改善。指定後に毎回完全上書きすると、読み出しは2方式とも全4条件で悪化した。|[225](docs/experiments/225.md) ・ [誤差の上限](docs/previous_key_bound.md) ・ [図](docs/probe_compare.png)|
 |内積を推定する時期で効果が違うか|残差を使うと指定時までは悪化し、その後は改善した。指定時に主状態と値の積を測ると、2種類の出力で全8条件の誤差が下がった。|[235](docs/experiments/235.md) ・ [図](docs/probe_phases.png) ・ [実行例](examples/measured_start.py)|
 |指定時に行どうしの内積も測るとどうなるか|指定値との積と一緒に測ると全16条件で改善し、行の内積側だけ実測に替えると全16条件で悪化した。両方を測り隣接内積を推定する方式は16次元で補助情報305個を使う。|[236](docs/experiments/236.md) ・ [図](docs/measured_moments.png) ・ [逐次実装](conditional_mark.py)|
+|片方だけ測った内積を補正できるか|補正で16条件すべてが改善。出力の長さを1以下にすると、両方を測った方式との差を半分以上縮めた条件はなかった。|[239](docs/experiments/239.md) ・ [図](docs/repair_cross.png) ・ [制限後の反例](docs/feasible_moment.md)|
 |書き込み率が変わるときも同じ方向で読むか|率が0.75以上のときだけ最新キーに直交させ、更新には元の方向を残すと、変動3系列で1〜8件後の平均誤差が下がった。|[224](docs/experiments/224.md) ・ [図](docs/variable_write.png) ・ [逐次実装](routed_memory.py)|
 |読む方向を変えた後の長さをどう決めるか|その方向からの推定で変動12条件すべてが改善。書き込み率が5段階、雑音0.03なら、指定後1〜8件の平均二乗誤差が0.14347から0.10435に下がった。|[226](docs/experiments/226.md) ・ [図](docs/projection_energy.png) ・ [逐次実装](projected_energy.py)|
 |どの値を強く書くかは重要か|強く書く確率を1/2に揃えても、予測からのずれが条件付き平均より大きいときに強く書くほうが、その反対より指定後1〜8件の平均誤差が4条件すべてで小さかった。|[229](docs/experiments/229.md) ・ [図](docs/conditional_write.png)|
