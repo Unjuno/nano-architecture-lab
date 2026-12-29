@@ -1429,3 +1429,44 @@ class ReportTablesTest(unittest.TestCase):
                             (signs[4:8], [4, 4, 4, 3, 0, 3, 3, 0, -4, -4])]:
             np.testing.assert_array_equal(np.sum(part, axis=0), total)
             np.testing.assert_array_equal(np.sum(np.abs(part), axis=0), np.abs(total))
+
+    def test_dated_rank(self):
+        import numpy as np
+        from tools.plot_dated_rank import CASES, PANELS, values
+        rows, archive = read_tables(242, 'dated_rank.csv')
+        self.assertEqual(len(rows), 68)
+        chart = values()
+        checked = set()
+        for i, (a, r, rank) in enumerate(CASES):
+            tag = f'a={a} r={r}'
+            for panel, (group, m) in enumerate(PANELS):
+                rec = archive['primary', f'{tag} {group} {m}{rank}_minus_P{rank}']
+                triplet = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                np.testing.assert_array_equal(chart[panel, i], triplet)
+            if rank == '8':
+                continue
+            current = rows[i//2::4]
+            for row in current:
+                self.assertEqual(row[:2], [a, r.replace('-', '−')])
+            for row, modes in zip(current[:2], ('H T P H4 T4 P4', 'H8 T8 P8 S F'), strict=True):
+                means = [float(archive[tag+' '+m, 'matched']['mean']) for m in modes.split()]
+                self.assertEqual(row[2:], [f'{x:.6f}' for x in means])
+            fields = [('matched', p) for p in ('H-P T-P', 'H4-P4 T4-P4', 'H8-P8 T8-P8',
+                      'P4-P8 P8-P', 'P8-S S-F P8-F', 'H-P8 T-P8', 'H-S T-S', 'H-F T-F')]
+            fields.extend([('retain', 'H_P8 T_P8'), ('retain', 'H_S T_S'),
+                           ('uniform', 'T-P T4-P4'), ('uniform', 'T8-P8 T8-S')])
+            fields.extend((m, 'T8-P8 P8-S S-F') for m in ('new', 'prefix', 'later'))
+            for row, (m, names) in zip(current[2:], fields, strict=True):
+                for txt, pair in zip(row[2:], names.split(), strict=True):
+                    name = tag+' '+m+' '+pair.replace('-', '_minus_')
+                    checked.add(name)
+                    entry = archive['primary', name]
+                    vals = [1000.*float(entry[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                    printed = re.findall(r'[+-]?\d+\.\d+', txt.replace('−', '-'))
+                    self.assertEqual(printed, [f'{x:+.6f}' for x in vals])
+                    if m in ('new', 'prefix', 'later') and pair != 'T8-P8':
+                        continue
+                    negative = (m in ('uniform', 'later') or
+                                (m == 'matched' and pair in ('P8-P', 'P8-S', 'S-F', 'P8-F')))
+                    self.assertTrue(vals[2] < 0. if negative else vals[1] > 0.)
+        self.assertEqual(len(checked), 136)

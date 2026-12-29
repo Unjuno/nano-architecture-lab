@@ -2,13 +2,13 @@
 
 [研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
 
-結果を収録した **115件の実験**で、新規評価用のシード計 **1,007,616個**に範囲の重複はありませんでした。
+結果を収録した **116件の実験**で、新規評価用のシード計 **1,011,712個**に範囲の重複はありませんでした。
 別に定義した調整・参照用の計13,312個も含めて照合しました。事前計画のみの実験は集計に含めていません。
 
 ## 何を確認したか
 
 1. 各実験の最初の実行ファイルから、評価用の `TEST` と新たに定義した調整・参照用の範囲を読みました。表示は両端を含みます。
-2. 実験161以降の比較表83個、合計464,683行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
+2. 実験161以降の比較表84個、合計468,779行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
 3. 実験161〜196と208は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。
 4. 全シードを使う比較表では欠落も検査しました。実験219は32系列を1ブロックとし、先頭シードが32ずつ進むことと全ブロックの個数を検査します。
 
@@ -148,6 +148,7 @@
 |[238](experiments/238.md)|1161300〜1165395|4,096|[4,096](../storage_precision_pairs.csv)|[storage_precision.py](../storage_precision.py)|
 |[239](experiments/239.md)|1165500〜1169595|4,096|[4,096](../repair_cross_pairs.csv)|[repair_cross.py](../repair_cross.py)|
 |[240](experiments/240.md)|1169700〜1173795|4,096|[4,096](../residual_rank_pairs.csv)|[residual_rank.py](../residual_rank.py)|
+|[242](experiments/242.md)|1239600〜1243695|4,096|[4,096](../dated_rank_pairs.csv)|[dated_rank.py](../dated_rank.py)|
 |[243](experiments/243.md)|1243800〜1247895|4,096|[4,096](../null_routes_pairs.csv)|[null_routes.py](../null_routes.py)|
 |[244](experiments/244.md)|1248000〜1252095|4,096|[4,096](../query_rounding_pairs.csv)|[query_rounding.py](../query_rounding.py)|
 |[245](experiments/245.md)|1252200〜1256295|4,096|[4,096](../support_limit_pairs.csv)|[support_limit.py](../support_limit.py)|

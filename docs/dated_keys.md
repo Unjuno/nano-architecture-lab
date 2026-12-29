@@ -1,6 +1,6 @@
 # 指定の前後のキーを、同じ列に圧縮するか、列を分けるか
 
-[研究の概要](../README.md) ・ [実験242の計画](protocols/242.md) ・ [実装](../dated_sketch.py) ・ [小さな例](../examples/dated_keys.py)
+[研究の概要](../README.md) ・ [実験242の結果](experiments/242.md) ・ [事前計画](protocols/242.md) ・ [実装](../dated_sketch.py) ・ [小さな例](../examples/dated_keys.py)
 
 ## いつ重みを掛けるか
 

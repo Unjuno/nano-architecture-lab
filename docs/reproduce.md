@@ -449,6 +449,7 @@ OPENBLAS_NUM_THREADS=1 python prefix_weight.py prefix_weight_pairs.csv > prefix_
 OPENBLAS_NUM_THREADS=1 python storage_precision.py storage_precision_pairs.csv > storage_precision.csv
 OPENBLAS_NUM_THREADS=1 python repair_cross.py repair_cross_pairs.csv > repair_cross.csv
 OPENBLAS_NUM_THREADS=1 python residual_rank.py residual_rank_pairs.csv > residual_rank.csv
+OPENBLAS_NUM_THREADS=1 python dated_rank.py dated_rank_pairs.csv > dated_rank.csv
 OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv
 OPENBLAS_NUM_THREADS=1 python query_rounding.py query_rounding_pairs.csv > query_rounding.csv
 OPENBLAS_NUM_THREADS=1 python support_limit.py support_limit_pairs.csv > support_limit.csv
