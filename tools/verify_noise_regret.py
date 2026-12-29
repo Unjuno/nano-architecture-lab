@@ -104,7 +104,8 @@ def resolve(keys, mapping, raw, estimates, corr, *, widths=WIDTHS, bounds=(.09, 
     return np.stack(parts, 1)
 
 
-def evaluate(keys, estimates, **options):
+def protected_prefix(keys):
+    """Return the full linear map and the last rank-eight direction before updating."""
     mapping, = full_history(keys[:, :64], np.r_[np.full(63, .5), 1.], np.full(64, .995), [63])
     gram = np.zeros((len(keys), 16, 16))
     for t in range(63):
@@ -119,6 +120,11 @@ def evaluate(keys, estimates, **options):
         z = direction[..., None]
         mapping = np.concatenate([.995*(mapping-z*(k[:, None] @ mapping)), z], -1)
         gram = truncate(gram+k[..., None]*k[:, None], 8)
+    return mapping, direction
+
+
+def evaluate(keys, estimates, **options):
+    mapping, direction = protected_prefix(keys)
     return np.stack([resolve(keys, mapping, direction, estimates, r, **options) for r in (-.6, .6)], 1)
 
 
