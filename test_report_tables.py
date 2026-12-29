@@ -1088,3 +1088,51 @@ class ReportTablesTest(unittest.TestCase):
             self.assertIn('|'+'|'.join(f'{v:,}' for v in totals)+'|', note)
         for key in ['predicted_both', 'predicted_one', 'predicted_midpoint', 'curvature_credit']:
             self.assertIn('|'+signed(column(key).mean()*1.e9)+'|', note)
+
+    def test_prefix_weight(self):
+        import numpy as np
+        from tools.plot_prefix_weight import CASES, CENTERS, SHARES, crossing, losses, values
+        rows, archive = read_tables(237, 'prefix_weight.csv')
+        self.assertEqual(len(rows), 44)
+        data = values()
+        roots = crossing(data)
+        matched = losses(data, SHARES)
+        self.assertTrue((abs(roots-CENTERS) < .03).all())
+        seen = set()
+        short = ('H_minus_T', 'T_minus_P', 'P_minus_F')
+        pairs = ('H_minus_T', 'H_minus_P', 'T_minus_P', 'H_minus_F', 'T_minus_F', 'P_minus_F')
+        for i, tag in enumerate(CASES):
+            a, r = (v.split('=')[1].replace('-', '−') for v in tag.split())
+
+            def test_group(start, keys, offset=2):
+                row = rows[i+start]
+                self.assertEqual(row[:2], [a, r])
+                for cell, field in zip(row[offset:], keys, strict=True):
+                    record = archive['primary', tag+' '+field]
+                    self.check_interval(cell, record)
+                    seen.add(record['metric'])
+
+            test_group(0, ('slope', 'below', 'above'), 4)
+            self.assertEqual(rows[i][2:4], [f'{CENTERS[i]-.03:.3f}〜{CENTERS[i]+.03:.3f}',
+                                            f'{roots[i]:.6f}'])
+            self.assertEqual(rows[i+4], [a, r]+[f'{m:.6f}' for m in matched[i, :, 1]])
+            for h, f in enumerate(['uniform', 'matched', 'early']):
+                test_group(8+h*8, [f+' '+k for k in pairs[:3]])
+                test_group(12+h*8, [f+' '+k for k in pairs[3:]])
+            for h, f in enumerate(['new', 'prefix', 'later']):
+                test_group(32+h*4, [f+' '+k for k in short])
+            for field, sign in [('slope', 1), ('below', 1), ('above', -1)]:
+                col = 'joint_lower' if sign == 1 else 'joint_upper'
+                self.assertGreater(sign*float(archive['primary', tag+' '+field][col]), 0.)
+        self.assertEqual(len(seen), 120)
+        for f, scores in zip(['uniform', 'matched', 'early'],
+                             [(0, 0, 1), (4, 4, 4), (2, 0, 4)], strict=True):
+            result = []
+            for targets in [('H_minus_P', 'T_minus_P'), ('H_minus_F', 'T_minus_F')]:
+                result.append(sum(all(float(archive['primary', t+' '+f+' '+k]['joint_lower']) > 0
+                                      for k in targets) for t in CASES))
+            result.append(sum(float(archive['primary', t+' '+f+' P_minus_F']['joint_upper']) < 0
+                              for t in CASES))
+            self.assertEqual(tuple(result), scores)
+        np.testing.assert_allclose(losses(data[0], roots[:1])[:1],
+                                   losses(data[0], roots[:1])[1:2], atol=1.e-13, rtol=0.)

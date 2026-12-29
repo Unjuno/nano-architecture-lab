@@ -1,6 +1,6 @@
 # いつの記憶を読むかと、いつキーを重く数えるかを分ける
 
-[研究の概要](../README.md) ・ [実験232](experiments/232.md) ・ [実験237の計画](protocols/237.md) ・ [実装](../prefix_history.py)
+[研究の概要](../README.md) ・ [実験232](experiments/232.md) ・ [実験237の結果](experiments/237.md) ・ [事前計画](protocols/237.md) ・ [実装](../prefix_history.py)
 
 ## 問い合わせの配分による逆転
 

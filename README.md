@@ -84,6 +84,10 @@
 指定時に分布を固定した場合と比べ、全4条件で[過去190件の平均誤差は下がり、最初の63件の平均誤差は上がりました](docs/guarded_sequence.png)。
 [状態のずれの上限](docs/history_stability.md) ・ [逐次更新の例](examples/guarded_history.py)
 
+**どの時期の記憶を読むか**　[実験237](docs/experiments/237.md)では、指定前からの問い合わせが約65.4〜79.5%の間で、集計を止める方式と続ける方式の順位が入れ替わりました。
+指定前のキーを6回ずつ数えると、約75%のときは4条件とも両方式に勝り、約33%では全件を等しく数えるほうが低誤差でした。
+[問い合わせの割合と誤差の図](docs/prefix_weight.png) ・ [逆転点と重みの導出](docs/query_dates.md)
+
 **書き込み方向の直交成分**　[実験233](docs/experiments/233.md)では、主状態でキーの分布を代用するときの書き込みを制限しました。
 直交成分をそのまま使う、一部残す、すべて除くという3方式の順位は、[1件後と128件後で逆転しました](docs/turn_limit.png)。
 [状態が増え続ける3次元の例と上限](docs/limited_turn.md) ・ [実行例](examples/amplifying_keys.py)

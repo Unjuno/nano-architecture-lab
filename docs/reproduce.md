@@ -416,6 +416,7 @@ OPENBLAS_NUM_THREADS=1 python guarded_sequence.py guarded_sequence_pairs.csv > g
 OPENBLAS_NUM_THREADS=1 python turn_limit.py turn_limit_pairs.csv > turn_limit.csv
 OPENBLAS_NUM_THREADS=1 python history_rank.py history_rank_pairs.csv > history_rank.csv
 OPENBLAS_NUM_THREADS=1 python probe_phases.py probe_phases_pairs.csv > probe_phases.csv
+OPENBLAS_NUM_THREADS=1 python prefix_weight.py prefix_weight_pairs.csv > prefix_weight.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
