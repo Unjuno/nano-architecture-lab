@@ -2,13 +2,13 @@
 
 [研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
 
-結果を収録した **100件の実験**で、新規評価用のシード計 **880,640個**に範囲の重複はありませんでした。
+結果を収録した **101件の実験**で、新規評価用のシード計 **884,736個**に範囲の重複はありませんでした。
 別に定義した調整・参照用の計13,312個も含めて照合しました。事前計画のみの実験は集計に含めていません。
 
 ## 何を確認したか
 
 1. 各実験の最初の実行ファイルから、評価用の `TEST` と新たに定義した調整・参照用の範囲を読みました。表示は両端を含みます。
-2. 実験161以降の比較表68個、合計401,672行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
+2. 実験161以降の比較表69個、合計405,768行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
 3. 実験161〜196と208は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。
 4. 全シードを使う比較表では欠落も検査しました。実験219は32系列を1ブロックとし、先頭シードが32ずつ進むことと全ブロックの個数を検査します。
 
@@ -133,6 +133,7 @@
 |[224](experiments/224.md)|1069200〜1077391|8,192|[8,192](../variable_write_pairs.csv)|[variable_write.py](../variable_write.py)|
 |[226](experiments/226.md)|1086000〜1094191|8,192|[8,192](../projection_energy_pairs.csv)|[projection_energy.py](../projection_energy.py)|
 |[227](experiments/227.md)|1094300〜1102491|8,192|[8,192](../row_turn_pairs.csv)|[row_turn.py](../row_turn.py)|
+|[228](experiments/228.md)|1102600〜1106695|4,096|[4,096](../dual_read_pairs.csv)|[dual_read.py](../dual_read.py)|
 |[229](experiments/229.md)|1106900〜1115091|8,192|[8,192](../conditional_write_pairs.csv)|[conditional_write.py](../conditional_write.py)|
 |[230](experiments/230.md)|1119500〜1127691|8,192|[8,192](../blend_energy_pairs.csv)|[blend_energy.py](../blend_energy.py)|
 |[231](experiments/231.md)|1127800〜1135991|8,192|[8,192](../guarded_tradeoff_pairs.csv)|[guarded_tradeoff.py](../guarded_tradeoff.py)|

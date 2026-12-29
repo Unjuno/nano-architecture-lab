@@ -1,6 +1,6 @@
 # 書き込み時に決めた係数で、雑音のある状態を読む
 
-[研究の概要](../README.md) ・ [実験217の結果](experiments/217.md) ・ [行空間と上書き](turning_row.md) ・ [実験228の計画](protocols/228.md) ・ [逐次実装](../dual_code.py)
+[研究の概要](../README.md) ・ [実験217の結果](experiments/217.md) ・ [行空間と上書き](turning_row.md) ・ [実験228の結果](experiments/228.md) ・ [事前計画](protocols/228.md) ・ [逐次実装](../dual_code.py)
 
 ## 何を保存するか
 

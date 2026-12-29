@@ -792,3 +792,43 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(data.shape, (3, 12, 3))
         self.assertEqual((data[:, :, 1] > 0.).sum(1).tolist(), [12, 3, 12])
         self.assertEqual((data[1, :, 2] < 0.).sum(), 9)
+
+    def test_dual_read(self):
+        from examples.write_query import run
+        from tools.plot_dual_read import CELLS, values
+        _, archive = read_tables(228, 'dual_read.csv')
+        note = (ROOT/'docs'/'experiments'/'228.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|\d', s)]
+        self.assertEqual(len(rows), 72)
+        seen = set()
+        tests = [('P_minus_K', 'D_minus_K', 'N_minus_K'),
+                 ('U_minus_K', 'W_minus_K', 'K_minus_P0'),
+                 ('raw_minus_risk',), ('excess', 'gap_minus_excess')]
+        for i, (p, b, s) in enumerate(CELLS):
+            tag = f'p={p} beta={b} sigma={s}'
+            self.assertEqual(rows[i][:3], [p, b, s])
+            self.assertEqual(rows[i][3:], [f"{float(archive[tag+' lag=all', k]['mean']):.6f}"
+                                          for k in ('P', 'D', 'N', 'K', 'U', 'W', 'P0')])
+            for j, keys in enumerate(tests):
+                if j == 3 and int(p) <= 16:
+                    continue
+                index = (j+1)*16+i-(8 if j == 3 else 0)
+                self.assertEqual(rows[index][:3], [p, b, s])
+                for label, key in zip(rows[index][3:], keys, strict=True):
+                    name = tag+' '+key
+                    record = archive['primary', name]
+                    self.check_interval(label, record)
+                    if key == 'raw_minus_risk':
+                        self.assertLessEqual(float(record['joint_lower']), 0.)
+                        self.assertGreaterEqual(float(record['joint_upper']), 0.)
+                    else:
+                        self.assertGreater(float(record['joint_lower']), 0.)
+                    seen.add(name)
+        self.assertEqual(len(seen), 128)
+        data = values()
+        self.assertEqual(data.shape, (3, 16, 3))
+        self.assertTrue((data[:, :, 1] > 0.).all())
+        memory, observed, output, code = run()
+        self.assertEqual(code.shape, (1, 4))
+        self.assertEqual(output.shape, (1, 12))
+        self.assertTrue((output == memory.read(observed).output).all())
