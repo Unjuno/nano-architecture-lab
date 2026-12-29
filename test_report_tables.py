@@ -545,3 +545,57 @@ class ReportTablesTest(unittest.TestCase):
                 expected = [float(row[f'five sigma={sigma} {window} C_minus_B']) for row in rows]
                 actual = sample[:, i][:, times].mean(1)
                 np.testing.assert_allclose(actual[:, 0]-actual[:, 1], expected, rtol=0., atol=1e-13)
+
+    def test_conditional_write(self):
+        from tools.plot_conditional_write import HIGH, LEVELS, WINDOWS, values
+        _, archive = read_tables(229, 'conditional_write.csv')
+        note = (ROOT / 'docs' / 'experiments' / '229.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if re.match(r'^\|(?:0.75|1.00|0.03|0.30|共通)\|', s)]
+        self.assertEqual(len(rows), 67)
+        seen = set()
+        laws = ('below', 'above', 'coin')
+
+        def intervals(row, fields):
+            for text, name in zip(row, fields, strict=True):
+                source = archive['primary', name]
+                record = {k: 1000*float(source[k]) for k in ('mean', 'joint_lower', 'joint_upper')}
+                self.check_interval(text, record)
+                seen.add(name)
+
+        def check_parts(start, windows):
+            cells = [(h, s, w, label) for h in HIGH for s in LEVELS for w, label in windows.items()]
+            for i, (h, s, w, label) in enumerate(cells):
+                tag = f'high={h} sigma={s} {w}'
+                row = rows[start+i]
+                self.assertEqual(row[:3], [h, s, label])
+                fields = ['below_minus_above', 'current', 'past']
+                if start == 26:
+                    intervals(row[3:], [tag+' '+k for k in fields])
+                    continue
+                expected = [f"{float(archive[tag+' '+law, 'B']['mean']):.6f}" for law in laws]
+                self.assertEqual(row[3:], expected)
+                for extra, cols in [(8, ['below_minus_above', 'below_minus_coin', 'above_minus_coin']),
+                                    (16, ['current', 'past'])]:
+                    self.assertEqual(rows[extra+i][:3], row[:3])
+                    intervals(rows[extra+i][3:], [tag+' '+k for k in cols])
+                for j, law in enumerate(laws):
+                    comparisons = rows[34+3*i+j]
+                    self.assertEqual(comparisons[:4], row[:3]+[law])
+                    intervals(comparisons[4:], [f'{tag} {law} {k}_minus_B' for k in 'TPC'])
+
+        check_parts(0, WINDOWS)
+        check_parts(26, {'middle': '中期', 'late': '後期'})
+        for j, level in enumerate(LEVELS):
+            self.assertEqual(rows[24+j][0], level)
+            intervals(rows[24+j][1:], [f'sigma={level} first below_minus_above'])
+            for i, (w, label) in enumerate(WINDOWS.items()):
+                row = rows[58+2*j+i]
+                self.assertEqual(row[:2], [level, label])
+                intervals(row[2:], [f'sigma={level} {w} {law} full_minus_partial' for law in laws])
+        codes = [(h, name) for h in HIGH for name in laws if h == '0.75' or name != 'coin']
+        for row, (h, name) in zip(rows[62:], codes, strict=True):
+            self.assertEqual(row[:2], [h if name != 'coin' else '共通', name])
+            intervals(row[2:], [f'high={h} {name} {k}_minus_half' for k in ('fraction', 'repeat')])
+        self.assertEqual(len(seen), 160)
+        self.assertEqual((values()[..., 2] < 0).sum(1).tolist(), [7, 8, 3])

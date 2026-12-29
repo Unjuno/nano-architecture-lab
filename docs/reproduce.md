@@ -384,6 +384,7 @@ OPENBLAS_NUM_THREADS=1 python weak_alignment.py weak_alignment_pairs.csv weak_al
 OPENBLAS_NUM_THREADS=1 python variable_write.py variable_write_pairs.csv > variable_write.csv
 OPENBLAS_NUM_THREADS=1 python projection_energy.py projection_energy_pairs.csv > projection_energy.csv
 OPENBLAS_NUM_THREADS=1 python row_turn.py row_turn_pairs.csv > row_turn.csv
+OPENBLAS_NUM_THREADS=1 python conditional_write.py conditional_write_pairs.csv > conditional_write.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

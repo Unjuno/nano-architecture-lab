@@ -2,7 +2,8 @@
 import numpy as np
 
 
-def render(data, *, title, subtitle, annotation, caption, headers, labels, panels, target, decimals=2):
+def render(data, *, title, subtitle, annotation, caption, headers, labels, panels, target,
+           decimals=2, groups=3):
     import matplotlib as mpl
     mpl.use('Agg')
     import matplotlib.pyplot as plt
@@ -13,9 +14,9 @@ def render(data, *, title, subtitle, annotation, caption, headers, labels, panel
     ink, muted, grid = '#103145', '#405e71', '#dce6eb'
     mpl.rcParams.update({'font.family': [font, 'DejaVu Sans'], 'text.color': ink,
                          'xtick.color': muted, 'ytick.color': ink})
-    if (len(panels) != 3 or len(headers) != 3 or len(labels) % 3 or
+    if (len(panels) != 3 or len(headers) != 3 or groups < 1 or len(labels) % groups or
             data.shape != (3, len(labels), 3)):
-        raise ValueError('expected three panels, three headings and three groups of rows')
+        raise ValueError('expected three panels, three headings and equal-sized groups of rows')
     fig = plt.figure(figsize=(13.6, 8.3))
     fig.text(.032, .924, title, weight='bold', size=17)
     fig.text(.032, .865, subtitle, size=11.6, color=muted)
@@ -35,8 +36,8 @@ def render(data, *, title, subtitle, annotation, caption, headers, labels, panel
         ax.spines[:].set_visible(False)
         ax.grid(axis='x', color=grid)
         ax.axvline(0, color='#819aa9', lw=1.3)
-        for idx in (1, 2):
-            y = idx*len(labels)/3.-.5
+        for idx in range(1, groups):
+            y = idx*len(labels)/groups-.5
             if not j:
                 ax.plot([-1.08, 4.25], [y, y], color=grid, transform=ax.get_yaxis_transform(),
                         lw=1.3, clip_on=False)
