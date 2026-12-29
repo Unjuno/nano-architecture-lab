@@ -1856,3 +1856,56 @@ class ReportTablesTest(unittest.TestCase):
                 self.assertEqual(direction(tag, 'T_minus_E'),
                                  1 if (r == '-0.6' and j < 4) or j == 2 else -1)
         self.assertEqual(crossings, 8247)
+
+    def test_probe_design(self):
+        from tools.plot_probe_design import CASES, FIELDS, values
+        rows, data = read_tables(254, 'probe_design.csv')
+        self.assertEqual(len(rows), 48)
+        self.assertEqual(len(data), 772)
+        note = (ROOT/'docs'/'experiments'/'254.md').read_text()
+        chart = values()
+        self.assertEqual(chart.shape, (3, 8, 3))
+        self.assertEqual(FIELDS, ('pair_M_minus_U', 'H B_minus_U', 'P B_minus_U'))
+        blocks = [('pair_M_minus_U', 'pair_B_minus_M', 'interaction')]
+        blocks += [tuple(g+' '+m+'_minus_U' for m in 'SBT') for g in 'LHPN']
+        blocks += [('L T_minus_J', 'H T_minus_J')]
+        checked = set()
+        for i, (a, r, s) in enumerate(CASES):
+            tag = f'a={a} r={r} sigma={s} '
+            for j, names in enumerate(blocks):
+                row = rows[j*8+i]
+                self.assertEqual(row[:3], [a, r.replace('-', '−'), s])
+                for cell, key in zip(row[3:], names, strict=True):
+                    rec = data['primary', tag+key]
+                    checked.add(tag+key)
+                    x = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                    self.assertEqual(cell, '{:+.6f} [{:+.6f}, {:+.6f}]'.format(*x).replace('-', '−'))
+                    if key in FIELDS:
+                        self.assertEqual(chart[FIELDS.index(key), i].tolist(), x)
+        self.assertEqual(checked, {key for scope, key in data if scope == 'primary'})
+        self.assertEqual(len(checked), 136)
+        for g in 'LHPN':
+            for m in 'SBU':
+                stats = [format(float(data[g+' '+m, k]['mean']), '.8f')
+                         for k in ('write', 'read', 'negative', 'write_mse', 'read_mse')]
+                self.assertIn('|'+g+'|'+m+'|'+'|'.join(stats)+'|', note)
+            for m in 'JTMSBU':
+                tag = 'a=0.93 r=+0.6 sigma=1.00 '+g+' '+m
+                stats = [format(float(data[tag, k]['mean']), '.6f') for k in ('loss', 'gate', 'response')]
+                self.assertIn('|'+g+'|'+m+'|'+'|'.join(stats)+'|', note)
+
+        signs = {'pair_B_minus_M': '++++++++', 'pair_M_minus_U': '++++++++',
+                 'interaction': '++++++++', 'L B_minus_U': '????????', 'H B_minus_U': '++++++++',
+                 'P B_minus_U': '--------', 'N B_minus_U': '????????', 'L T_minus_U': '+++?+++-'}
+        for g in 'LHPN':
+            signs[g+' S_minus_U'] = '????????' if g == 'N' else '++++++++'
+            if g in 'LH':
+                signs[g+' T_minus_J'] = '++++++++'
+            if g != 'L':
+                signs[g+' T_minus_U'] = '++--++--'
+        for key, expected in signs.items():
+            for sign, (a, r, s) in zip(expected, CASES, strict=True):
+                rec = data['primary', f'a={a} r={r} sigma={s} '+key]
+                actual = ('+' if float(rec['joint_lower']) > 1.e-9 else
+                          '-' if float(rec['joint_upper']) < -1.e-9 else '?')
+                self.assertEqual(actual, sign)

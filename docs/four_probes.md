@@ -1,6 +1,6 @@
 # 同じ値を2回書いて4回読むと、雑音が入る場所を見分けられるか
 
-[実験254の計画](protocols/254.md) ・ [どの向きで何回読めばよいか](probe_identification.md) ・ [読み出しを反転する理由](signed_probes.md) ・ [書き込みに入る雑音の影響](noise_location.md) ・ [測定の実装](../four_probes.py)
+[実験254の結果](experiments/254.md) ・ [事前計画](protocols/254.md) ・ [どの向きで何回読めばよいか](probe_identification.md) ・ [読み出しを反転する理由](signed_probes.md) ・ [書き込みに入る雑音の影響](noise_location.md) ・ [測定の実装](../four_probes.py)
 
 **4回のうち、1回だけ逆向きに読む。** 1回目の書き込み後は2回とも正方向、2回目の後は正方向と逆方向で読む。
 この違いを使うと、未知の信号を消しながら、書き込み側と読み出し側の雑音の強さを推定できる。
