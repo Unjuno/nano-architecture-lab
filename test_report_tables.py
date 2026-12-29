@@ -1136,3 +1136,55 @@ class ReportTablesTest(unittest.TestCase):
             self.assertEqual(tuple(result), scores)
         np.testing.assert_allclose(losses(data[0], roots[:1])[:1],
                                    losses(data[0], roots[:1])[1:2], atol=1.e-13, rtol=0.)
+
+    def test_measured_moments(self):
+        import numpy as np
+        from examples.moment_query import run
+        from tools.plot_measured_moments import CELLS, values
+        _, archive = read_tables(236, 'measured_moments.csv')
+        note = (ROOT/'docs'/'experiments'/'236.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|\d+\|', s)]
+        self.assertEqual(len(rows), 104)
+        seen = set()
+        counts = {}
+        for i, (p, b, s) in enumerate(CELLS):
+            tag = f'p={p} beta={b} sigma={s}'
+            methods = 'OO XO OX XX G L E Z'.split()
+            self.assertEqual(rows[i], [p, b, s]+[
+                f"{float(archive[tag+' lag=all', name]['mean']):.6f}" for name in methods])
+
+            def compare(index, fields):
+                row = rows[index]
+                self.assertEqual(row[:3], [p, b, s])
+                for entry, key in zip(row[3:], fields.split(), strict=True):
+                    r = archive['primary', tag+' '+key]
+                    self.check_interval(entry, r)
+                    seen.add(r['metric'])
+                    sign = int(float(r['joint_lower']) > 0.)-int(float(r['joint_upper']) < 0.)
+                    counts.setdefault(key, [0, 0, 0])[1-sign] += 1
+
+            compare(i+16, 'OO_minus_XX XO_minus_XX OX_minus_XX')
+            compare(i+32, 'OO_minus_XO OO_minus_OX interaction')
+            compare(i+48, 'OO_minus_G E_minus_G Z_minus_G')
+            if b == '0.5':
+                compare(64+(i//4)*2+i % 2, 'L_minus_G G_minus_XX')
+            else:
+                self.assertEqual(len(set(rows[i][6:9])), 1)
+            compare(i+72, 'raw_gain predicted')
+            compare(i+88, 'calibration raw_minus_risk')
+        self.assertEqual(len(seen), 224)
+        self.assertEqual(counts.pop('OO_minus_XO'), [7, 1, 8])
+        for key in ('OO_minus_OX', 'interaction'):
+            self.assertEqual(counts.pop(key), [0, 0, 16])
+        for key in ('calibration', 'raw_minus_risk'):
+            self.assertEqual(counts.pop(key), [0, 16, 0])
+        for key, score in counts.items():
+            self.assertEqual(score, [8 if key in ('L_minus_G', 'G_minus_XX') else 16, 0, 0])
+        data = values()
+        self.assertTrue((data[1, :, 2] < 0.).all())
+        self.assertTrue((data[2, :, 1] > 0.).all())
+        memory, code, _, result, loss = run()
+        self.assertEqual(sum(x.size for x in (*memory.trace[1:], *memory.moments)), 29)
+        self.assertEqual(code.shape, (1, 4))
+        self.assertLessEqual(np.linalg.norm(result), 1.+1.e-14)
+        self.assertGreaterEqual(loss, 0.)

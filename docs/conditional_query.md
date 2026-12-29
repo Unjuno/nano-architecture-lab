@@ -1,6 +1,6 @@
 # 指定時に測った主状態を、その後の読み出し係数にどう使うか
 
-[研究の概要](../README.md) ・ [実験236の計画](protocols/236.md) ・ [逐次実装](../conditional_mark.py) ・ [4個の係数で読む例](../examples/moment_query.py)
+[研究の概要](../README.md) ・ [実験236の結果](experiments/236.md) ・ [事前計画](protocols/236.md) ・ [逐次実装](../conditional_mark.py) ・ [4個の係数で読む例](../examples/moment_query.py)
 
 ## 指定時だけ実測する
 
