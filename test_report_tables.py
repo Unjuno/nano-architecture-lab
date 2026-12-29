@@ -1764,3 +1764,95 @@ class ReportTablesTest(unittest.TestCase):
             for metric in ('low_E_minus_D', 'high_H_minus_E'):
                 rec = data['primary', f'a={a} r={r} '+metric]
                 self.assertGreater(float(rec['joint_lower']), 1.e-9)
+
+    def test_noise_partition(self):
+        from tools.plot_noise_partition import CASES, LEVELS, values
+        rows, data = read_tables(253, 'noise_partition.csv')
+        self.assertEqual(len(rows), 116)
+        self.assertEqual(len(data), 1064)
+        n = int(data['a=0.93 r=-0.6', 'crossing']['seeds'])
+
+        def fmt(value):
+            return format(value, '.6f').replace('-', '−')
+
+        def avg(tag, key):
+            return float(data[tag, key]['mean'])
+
+        def count(tag, key):
+            return f'{round(n*avg(tag, key)):,}'
+
+        def interval(cell, key, multiplier=1000.):
+            rec = data['primary', key]
+            numbers = [multiplier*float(rec[f]) for f in ('mean', 'joint_lower', 'joint_upper')]
+            expected = '{:+.6f} [{:+.6f}, {:+.6f}]'.format(*numbers).replace('-', '−')
+            self.assertEqual(cell, expected)
+            return numbers
+
+        chart = values()
+        self.assertEqual(chart.shape, (3, 4, 5, 3))
+        for i, (a, r) in enumerate(CASES):
+            case = f'a={a} r={r}'
+            prefix = [a, r.replace('-', '−')]
+            checks = ('in_range', 'uncertified', 'disagreements', 'nonpositive')
+            self.assertEqual(rows[20+i], [*prefix, fmt(avg(case, 'prediction_dot')),
+                                          fmt(avg(case, 'crossing')), *(count(case, k) for k in checks)])
+            self.assertEqual(rows[24+i][:2], prefix)
+            for index, name in enumerate(('half', 'one')):
+                interval(rows[24+i][2+index], case+' crossing_minus_'+name, 1.)
+            worst = [fmt(avg(case+' '+m, 'worst')) for m in 'RWM']
+            self.assertEqual(rows[108+i], [*prefix, fmt(avg(case, 'supporting')),
+                                           *worst, fmt(avg(case, 'minimum_worst'))])
+            self.assertEqual(rows[112+i][:2], prefix)
+            for j, m in enumerate('RWM'):
+                interval(rows[112+i][2+j], case+' worst_'+m+'_minus_E')
+            for j, w in enumerate(LEVELS):
+                tag = case+' w='+w
+                k = i*5+j
+                for offset in (0, 28, 48, 68, 88):
+                    self.assertEqual(rows[offset+k][:3], [*prefix, w])
+                self.assertEqual(rows[k][3:6], [fmt(avg(tag+' J', 'response')),
+                                                count(tag+' J', 'above'), fmt(avg(tag+' J', 'gate'))])
+                response = interval(rows[k][6], tag+' response_minus_one', 1.)
+                self.assertEqual(chart[0, i, j].tolist(), [1.+x for x in response])
+                self.assertEqual(rows[28+k][3:], [fmt(avg(tag+' '+m, 'loss')) for m in 'JCTRWME'])
+                for index, field in enumerate(('loss', 'latest', 'past')):
+                    cost = interval(rows[48+k][3+index], tag+' '+field+'_C_minus_J')
+                    if not index:
+                        self.assertEqual(cost, chart[1, i, j].tolist())
+                seq = rows[68+k][3:]
+                versus_read = interval(seq[0], tag+' T_minus_J')
+                if j:
+                    versus_read = interval(seq[1], tag+' T_minus_R')
+                else:
+                    self.assertEqual(seq[1], '同左')
+                self.assertEqual(versus_read, chart[2, i, j].tolist())
+                interval(seq[2], tag+' T_minus_E')
+                interval(rows[88+k][3], tag+' R_minus_W')
+
+        def direction(tag, metric):
+            rec = data['primary', tag+' '+metric]
+            return (1 if float(rec['joint_lower']) > 1.e-9 else
+                    -1 if float(rec['joint_upper']) < -1.e-9 else 0)
+
+        crossings = 0
+        for a, r in CASES:
+            case = f'a={a} r={r}'
+            crossings += round(n*avg(case, 'in_range'))
+            for field in ('uncertified', 'disagreements', 'nonpositive'):
+                self.assertEqual(avg(case, field), 0.)
+            for m in 'RWM':
+                self.assertEqual(direction(case, 'worst_'+m+'_minus_E'), 1)
+            for j, w in enumerate(LEVELS):
+                tag = case+' w='+w
+                above = r == '-0.6' or j < 2
+                self.assertEqual(direction(tag, 'response_minus_one'), 1 if above else -1)
+                self.assertEqual(direction(tag, 'loss_C_minus_J'), int(above))
+                self.assertEqual(direction(tag, 'latest_C_minus_J'), int(above))
+                self.assertEqual(direction(tag, 'past_C_minus_J'), -int(above))
+                self.assertEqual(direction(tag, 'T_minus_J'), 1)
+                if j:
+                    self.assertEqual(direction(tag, 'T_minus_R'), 1 if j == 1 and r == '-0.6' else -1)
+                self.assertEqual(direction(tag, 'R_minus_W'), -1 if j < 2 else 1)
+                self.assertEqual(direction(tag, 'T_minus_E'),
+                                 1 if (r == '-0.6' and j < 4) or j == 2 else -1)
+        self.assertEqual(crossings, 8247)

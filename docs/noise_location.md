@@ -1,6 +1,6 @@
 # 同じ強さの雑音が書き込みと読み出しに分かれるとき
 
-[実験253の計画](protocols/253.md) ・ [読み出しだけに雑音がある場合](gate_profile.md) ・ [計算](../noise_location.py) ・ [数値例](../examples/noise_location_demo.py)
+[実験253の結果](experiments/253.md) ・ [事前計画](protocols/253.md) ・ [読み出しだけに雑音がある場合](gate_profile.md) ・ [計算](../noise_location.py) ・ [数値例](../examples/noise_location_demo.py)
 
 最新の値に向かってどれだけ書くかを、応答 t で表す。**同じ出力ゲートでも、書き込むときに雑音が入るほど、最適な更新は小さくなる。**
 出力ゲートも選び直すとどうなるか。最後の1回だけに雑音が入る場合を調べる。
