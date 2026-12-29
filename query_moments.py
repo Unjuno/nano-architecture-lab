@@ -58,8 +58,9 @@ class StateMoments(NamedTuple):
         return cls(np.zeros((*shape, shape[-1])), np.zeros(shape))
 
     def advance(self, key, z, *, alpha, corr):
-        """Supply the cosine of this value and its predecessor with a trailing axis."""
-        prior = (alpha*alpha)*self.gram
+        """Batch controls use a trailing singleton axis, or a scalar for all rows."""
+        scale = np.expand_dims(alpha*alpha, -1) if np.ndim(alpha) else alpha*alpha
+        prior = scale*self.gram
         v = (alpha*corr)*self.recent
         u = times(prior, key)
         delta = v-u
