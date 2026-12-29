@@ -1,6 +1,6 @@
 # 丸める成分を2つ一緒に選ぶ理由
 
-[実験249の計画](protocols/249.md) ・ [1成分の丸め](rounding_choices.md) ・ [探索の実装](../pair_search.py) ・ [例](../examples/coupled_endpoints.py)
+[実験249の結果](experiments/249.md) ・ [事前計画](protocols/249.md) ・ [1成分の丸め](rounding_choices.md) ・ [探索の実装](../pair_search.py) ・ [例](../examples/coupled_endpoints.py)
 
 ## 1つずつ見ると分からない相殺
 

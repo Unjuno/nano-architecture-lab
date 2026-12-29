@@ -1656,3 +1656,49 @@ class ReportTablesTest(unittest.TestCase):
                     lo, hi = float(rec['joint_lower']), float(rec['joint_upper'])
                     self.assertEqual('+' if lo > 1.e-9 else '-' if hi < -1.e-9 else '?', outcome,
                                      rec['metric'])
+
+    def test_pair_rounding(self):
+        import numpy as np
+        from tools.plot_pair_rounding import CASES, FIELDS, values
+        rows, archive = read_tables(249, 'pair_rounding.csv')
+        self.assertEqual(len(rows), 36)
+        self.assertEqual(len(archive), 64+220)
+        chart = values()
+        checked = set()
+        groups = [('loss', ('BD', 'DG', 'DT')), ('loss', ('GT', 'retain', 'BT')),
+                  ('loss', ('GF', 'TF', 'TC')), ('drift', ('BD', 'DG', 'DT')),
+                  ('drift', ('GT', 'retain', 'BT'))]
+        for i, (b, s, kind) in enumerate(CASES):
+            j = i//2
+            base = f'beta={b} sigma={s}'
+            for row in rows[j::4]:
+                self.assertEqual(row[:2], [s, b])
+            for k, field in enumerate(FIELDS):
+                rec = archive['primary', f'{base} {kind}_{field}']
+                np.testing.assert_array_equal(chart[k, i], [1000.*float(rec[key]) for key in
+                                                            ('mean', 'joint_lower', 'joint_upper')])
+            if kind != 'loss':
+                continue
+            for k, (metric, keys) in enumerate((('loss', 'FBDGTC'), ('drift', 'BDGT'))):
+                places = 9 if not k else 6
+                expected = [float(archive[base+' lag=all', metric+'_'+m]['mean']) for m in keys]
+                self.assertEqual(rows[j+4*k][2:], [f'{x:.{places}f}' for x in expected])
+            names = ('G_two', 'T_two', 'different', 'blocked', 'elsewhere')
+            rates = [float(archive[base+' writes', m]['mean']) for m in names]
+            self.assertEqual(rows[j+28][2:], [f'{100*x:.4f}' for x in rates])
+            self.assertAlmostEqual(rates[2], rates[3]+rates[4], places=12)
+            for k, (metric, contrasts) in enumerate(groups+[('', ('gap',))]):
+                index = j+(8+4*k if k < 5 else 32)
+                for entry, pair in zip(rows[index][2:], contrasts, strict=True):
+                    suffix = 'blocked_minus_elsewhere' if pair == 'gap' else metric+'_'+(
+                        'retain' if pair == 'retain' else '_minus_'.join(pair))
+                    field = base+' '+suffix
+                    checked.add(field)
+                    rec = archive['primary', field]
+                    x, lo, hi = [1000.*float(rec[key]) for key in ('mean', 'joint_lower', 'joint_upper')]
+                    self.assertEqual(entry, f'{x:+.6f} [{lo:+.6f}, {hi:+.6f}]'.replace('-', '−'))
+                    expected = {'BD': '++?+', 'DG': '?+?+', 'DT': '?+?+', 'GT': '????',
+                                'GF': '?+?+', 'TF': '++??', 'TC': '++++', 'BT': '++?+',
+                                'retain': '????', 'gap': '----'}
+                    self.assertEqual('+' if lo > 0 else '-' if hi < 0 else '?', expected[pair][j])
+        self.assertEqual(checked, {m for s, m in archive if s == 'primary'})
