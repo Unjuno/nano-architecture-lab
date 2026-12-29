@@ -1470,3 +1470,47 @@ class ReportTablesTest(unittest.TestCase):
                                 (m == 'matched' and pair in ('P8-P', 'P8-S', 'S-F', 'P8-F')))
                     self.assertTrue(vals[2] < 0. if negative else vals[1] > 0.)
         self.assertEqual(len(checked), 136)
+
+    def test_compression_time(self):
+        import numpy as np
+        from tools.plot_compression_time import CASES, FIELDS, values
+        rows, archive = read_tables(248, 'compression_time.csv')
+        self.assertEqual(len(rows), 52)
+        chart = values()
+        groups = [('matched', 'BBB-AAA AAB-AAA BBA-AAA', ('----', '++--', '--?-')),
+                  ('matched', 'BBB-BBA BBB-AAB', ('----', '----')),
+                  ('matched', 'BBB-AAX BBX-AAX', ('+-++', '----')),
+                  ('matched', 'first middle last', ('--+-', '----', '----')),
+                  ('matched', 'last_minus_rest middle_minus_first', ('++-+', '----')),
+                  ('AA', 'local tilt cross', ('++++', '----', '++++')),
+                  ('BB', 'local tilt cross', ('++++', '----', '--++')),
+                  ('uniform', 'BBB-AAA AAB-AAA BBA-AAA', ('++--', '++--', '+++-')),
+                  ('uniform', 'BBB-BBA BBB-AAB', ('?+--', '?++-')),
+                  ('uniform', 'first middle last', ('--++', '++--', '++--')),
+                  ('uniform', 'last_minus_rest middle_minus_first', ('?--?', '++--'))]
+        checked = set()
+        for i, (a, r, query) in enumerate(CASES):
+            tag = f'a={a} r={r}'
+            for j, phase in enumerate(FIELDS):
+                rec = archive['primary', tag+' '+query+' '+phase]
+                np.testing.assert_array_equal(chart[j, i], [1000.*float(rec[k]) for k in
+                                                            ('mean', 'joint_lower', 'joint_upper')])
+            if query != 'matched':
+                continue
+            k = i//2
+            current = rows[k::4]
+            for row in current:
+                self.assertEqual(row[:2], [a, r.replace('-', '−')])
+            for row, labels in zip(current[:2], ('AAA AAB AAX ABA ABB ABX', 'BAA BAB BAX BBA BBB BBX'),
+                                   strict=True):
+                means = [float(archive[tag+' '+m, 'matched']['mean']) for m in labels.split()]
+                self.assertEqual(row[2:], [f'{x:.6f}' for x in means])
+            for row, (group, names, signs) in zip(current[2:], groups, strict=True):
+                for printed, key, sign in zip(row[2:], names.split(), signs, strict=True):
+                    name = tag+' '+group+' '+key.replace('-', '_minus_')
+                    checked.add(name)
+                    rec = archive['primary', name]
+                    x, lo, hi = [1000.*float(rec[f]) for f in ('mean', 'joint_lower', 'joint_upper')]
+                    self.assertEqual(printed, f'{x:+.6f} [{lo:+.6f}, {hi:+.6f}]'.replace('-', '−'))
+                    self.assertEqual('+' if lo > 0. else '-' if hi < 0. else '?', sign[k])
+        self.assertEqual(len(checked), 112)

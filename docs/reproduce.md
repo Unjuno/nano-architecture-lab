@@ -453,6 +453,7 @@ OPENBLAS_NUM_THREADS=1 python dated_rank.py dated_rank_pairs.csv > dated_rank.cs
 OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv
 OPENBLAS_NUM_THREADS=1 python query_rounding.py query_rounding_pairs.csv > query_rounding.csv
 OPENBLAS_NUM_THREADS=1 python support_limit.py support_limit_pairs.csv > support_limit.csv
+OPENBLAS_NUM_THREADS=1 python compression_time.py compression_time_pairs.csv > compression_time.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

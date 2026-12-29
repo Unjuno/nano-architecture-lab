@@ -1,6 +1,6 @@
 # 最後の書き込みで、過去の誤差が小さくなる条件
 
-[実験248の計画](protocols/248.md) ・ [キーの集計](dated_keys.md) ・ [実装](../terminal_cost.py) ・ [2次元の例](../examples/terminal_flip.py)
+[実験248の結果](experiments/248.md) ・ [事前計画](protocols/248.md) ・ [キーの集計](dated_keys.md) ・ [実装](../terminal_cost.py) ・ [2次元の例](../examples/terminal_flip.py)
 
 1回の更新で**読み出しが動く量**を小さくする方向が、更新後の**読み出し誤差**を最小にするとは限らない。
 すでに外れていた答えが正解に近づくこともある。過去の値をすべて保存せずに、この効果を計算する。
