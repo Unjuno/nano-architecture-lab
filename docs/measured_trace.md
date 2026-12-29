@@ -1,6 +1,6 @@
 # 指定した書き込みで補助方向を測る
 
-[研究の概要](../README.md) ・ [実験235の計画](protocols/235.md) ・ [隣接内積の推定](previous_key_bound.md) ・ [逐次実装](../marked_product.py) ・ [例](../examples/measured_start.py)
+[研究の概要](../README.md) ・ [実験235の結果](experiments/235.md) ・ [事前計画](protocols/235.md) ・ [隣接内積の推定](previous_key_bound.md) ・ [逐次実装](../marked_product.py) ・ [例](../examples/measured_start.py)
 
 ## 指定時点から計算できる量
 
@@ -52,7 +52,7 @@ Aₜ と bₜ はどの方式でも同じである。指定後に与える r̂�
 
 実際の補助方向 q の時点ごとの値は、指定時までに決まる項とその後に加わる項の和で表せる。
 読み出した後の**二乗誤差**はそれらの和に対し線形ではないため、指定前の推定を変える効果が指定後の方式に依存する場合がある。
-[実験235](protocols/235.md)ではこの差の差も検証する。
+[実験235](experiments/235.md)ではこの差の差も検証した。
 
 ## 実行例と前提
 

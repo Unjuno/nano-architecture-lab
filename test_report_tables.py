@@ -921,3 +921,54 @@ class ReportTablesTest(unittest.TestCase):
             self.assertAlmostEqual(mark[0], .6)
             self.assertAlmostEqual(mark[1], .8)
             self.assertGreaterEqual(loss, 0.)
+
+    def test_probe_phases(self):
+        from examples.measured_start import run
+        from tools.plot_probe_phases import values
+        _, archive = read_tables(235, 'probe_phases.csv')
+        note = (ROOT/'docs'/'experiments'/'235.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 72)
+        both = ('LL_minus_XL', 'GG_minus_XG', 'HH_minus_XH')
+        halves = ('LL_minus_GL', 'LG_minus_GG', 'LL_minus_LG', 'GL_minus_GG')
+        full = [tuple(m+'_'+k for k in both) for m in 'EZD']
+        partial = [tuple(m+'_'+k for k in halves) for m in 'EZ']
+        partial += [('E_XL_minus_XG', 'E_XG_minus_XH', 'Z_XL_minus_XG', 'Z_XG_minus_XH'),
+                    ('E_interaction', 'Z_interaction')]
+        seen = set()
+        for i in range(8):
+            b = '0.5' if i < 4 else '1.0'
+            p = ('4', '16', '64', '256')[i % 4]
+            tag = f'beta={b} p={p}'
+
+            def match(index, keys, scale=1):
+                row = rows[index+i]
+                self.assertEqual(row[:2], [b, p])
+                for cell, key in zip(row[2:], keys, strict=True):
+                    record = archive['primary', tag+' '+key]
+                    self.check_interval(cell, {k: scale*float(record[k]) for k in
+                                               ('mean', 'joint_lower', 'joint_upper')})
+                    seen.add(record['metric'])
+
+            for j, modes in [(0, 'E_GG E_XG Z_GG Z_XG D_GG D_XG'), (56, 'D_HH D_XH predicted')]:
+                self.assertEqual(rows[j+i], [b, p]+[
+                    f"{float(archive[tag+' lag=all', k]['mean']):.6f}" for k in modes.split()])
+            for j, keys in enumerate(full, 1):
+                match(j*8, keys)
+                for key in keys:
+                    self.assertGreater(float(archive['primary', tag+' '+key]['joint_lower']), 0.)
+            match(32, ('E_LL_minus_GG', 'Z_LL_minus_GG'), 1000)
+            if i < 4:
+                for j, keys in enumerate(partial):
+                    match(40+4*j, keys, 1000)
+            match(64, ('calibration',))
+            check = archive['primary', tag+' calibration']
+            self.assertLessEqual(float(check['joint_lower']), 0.)
+            self.assertGreaterEqual(float(check['joint_upper']), 0.)
+        self.assertEqual(len(seen), 152)
+        data = values()
+        self.assertTrue((data[0, :, 2] < 0.).all())
+        self.assertTrue((data[1:, :, 1] > 0.).all())
+        memory, results = run()
+        self.assertEqual(sum(item.size for item in memory[1:]), 9)
+        self.assertEqual(len(results), 4)
