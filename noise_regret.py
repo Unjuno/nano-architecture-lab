@@ -69,7 +69,8 @@ def terminal(state, archive, key, anchor, baseline, estimates):
     return np.stack((loss, gates, dot(z, key)), -1).transpose(2, 3, 1, 0, 4)
 
 
-def evaluate(keys, estimates):
+def protected_history(keys):
+    """State, past statistics and baseline for the unperformed last write."""
     n, steps, d = keys.shape
     state = StateMoments.empty(n, 1, d)
     archive = Archive.empty(n, 1, d)
@@ -85,7 +86,7 @@ def evaluate(keys, estimates):
             if i == steps-1:
                 if (archive.count, sketch.count) != (505, 505):
                     raise ValueError('expected 505 weighted queries')
-                return terminal(state, archive, current, anchor[:, None], z, estimates)
+                return state, archive, current, anchor[:, None], z
             sketch = sketch.append(k)
         corr = .6 if i < 64 else rates
         state = state.advance(current, z, alpha=ALPHA, corr=corr)
@@ -95,6 +96,10 @@ def evaluate(keys, estimates):
         else:
             archive = archive.append(current, state.recent)
     raise ValueError('missing terminal key')
+
+
+def evaluate(keys, estimates):
+    return terminal(*protected_history(keys), estimates)
 
 
 def trial(seeds):

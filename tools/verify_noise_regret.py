@@ -18,7 +18,16 @@ SEEDS = range(1277400, 1281496)
 WIDTHS = (.1, .3, .6, 1., 2.)
 
 
-def resolve(keys, mapping, raw, estimates, corr):
+def policies(variance, estimates, write, gate, reverse, optimum, minimax):
+    small, large = estimates.T
+    fixed = write(1.)
+    response = fixed, gate(fixed, variance)
+    return (response, (write(reverse), reverse), optimum(variance),
+            optimum(.09), optimum(.545), minimax, optimum(small),
+            optimum(np.clip(small, .09, 1.)), optimum(large))
+
+
+def resolve(keys, mapping, raw, estimates, corr, *, widths=WIDTHS, bounds=(.09, 1.), select=policies):
     """Use actual representative output vectors to score all selected responses."""
     n = len(keys)
     values = representative(np.r_[np.full(64, .6), np.full(128, corr)])
@@ -63,29 +72,26 @@ def resolve(keys, mapping, raw, estimates, corr):
 
     # Equalize endpoint regret. Certify the lower bound at the supporting
     # variance instead of enumerating gate polynomials from the main solution.
-    low, high = optimum(.09), optimum(1.)
-    bottom = cost(*low, .09)
-    top = cost(*high, 1.)
-    y = np.sqrt((top-bottom)/.91)
+    left, right = bounds
+    low, high = optimum(left), optimum(right)
+    bottom = cost(*low, left)
+    top = cost(*high, right)
+    y = np.sqrt((top-bottom)/(right-left))
     t = write(y)
     reading = prediction+t[:, None]*residual
     supporting = (reading @ values[-1])/y-np.sum(reading**2, axis=1)
-    if not ((y > 0.) & (y < 1.) & (supporting >= .09) & (supporting <= 1.)).all():
+    if not ((y > 0.) & (y < 1.) & (supporting >= left) & (supporting <= right)).all():
         raise ArithmeticError('no interior minimax certificate for this seed')
-    lower = cost(*optimum(supporting), supporting)-bottom-(supporting-.09)*y*y
-    np.testing.assert_allclose(cost(t, y, .09)-bottom, lower, rtol=0., atol=1.e-9)
-    np.testing.assert_allclose(cost(t, y, 1.)-top, lower, rtol=0., atol=1.e-9)
+    lower = cost(*optimum(supporting), supporting)-bottom-(supporting-left)*y*y
+    np.testing.assert_allclose(cost(t, y, left)-bottom, lower, rtol=0., atol=1.e-9)
+    np.testing.assert_allclose(cost(t, y, right)-top, lower, rtol=0., atol=1.e-9)
     minimax = t, y
-    mid = optimum(.545)
-    fixed = write(1.)
     unconstrained = np.sum(new*raw, axis=1)
     parts = []
-    for index, scale in enumerate(WIDTHS):
+    for index, scale in enumerate(widths):
         variance = scale**2
-        small, large = estimates[:, index].T
         reverse = gate(unconstrained, variance)
-        modes = ((fixed, gate(fixed, variance)), (write(reverse), reverse), optimum(variance),
-                 low, mid, minimax, optimum(small), optimum(np.clip(small, .09, 1.)), optimum(large))
+        modes = select(variance, estimates[:, index], write, gate, reverse, optimum, minimax)
         response, output = (np.stack(z, 1) for z in zip(*modes, strict=True))
         direction = basis[:, :, 0, None]+basis[:, :, 1, None]*response[:, None]
         np.testing.assert_allclose((keys[:, 63, None] @ direction), 0., rtol=0., atol=1.e-9)
@@ -98,7 +104,7 @@ def resolve(keys, mapping, raw, estimates, corr):
     return np.stack(parts, 1)
 
 
-def evaluate(keys, estimates):
+def evaluate(keys, estimates, **options):
     mapping, = full_history(keys[:, :64], np.r_[np.full(63, .5), 1.], np.full(64, .995), [63])
     gram = np.zeros((len(keys), 16, 16))
     for t in range(63):
@@ -113,7 +119,7 @@ def evaluate(keys, estimates):
         z = direction[..., None]
         mapping = np.concatenate([.995*(mapping-z*(k[:, None] @ mapping)), z], -1)
         gram = truncate(gram+k[..., None]*k[:, None], 8)
-    return np.stack([resolve(keys, mapping, direction, estimates, r) for r in (-.6, .6)], 1)
+    return np.stack([resolve(keys, mapping, direction, estimates, r, **options) for r in (-.6, .6)], 1)
 
 
 def trial(seeds):
