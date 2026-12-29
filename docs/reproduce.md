@@ -438,6 +438,7 @@ OPENBLAS_NUM_THREADS=1 python probe_phases.py probe_phases_pairs.csv > probe_pha
 OPENBLAS_NUM_THREADS=1 python measured_moments.py measured_moments_pairs.csv > measured_moments.csv
 OPENBLAS_NUM_THREADS=1 python prefix_weight.py prefix_weight_pairs.csv > prefix_weight.csv
 OPENBLAS_NUM_THREADS=1 python repair_cross.py repair_cross_pairs.csv > repair_cross.csv
+OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

@@ -1,6 +1,6 @@
 # 弱い書き込みと、書き込まない場合を区別する
 
-[研究の概要](../README.md) ・ [実験239](experiments/239.md) ・ [実験243の計画](protocols/243.md) ・ [実装](../null_read.py)
+[研究の概要](../README.md) ・ [実験239](experiments/239.md) ・ [実験243の結果](experiments/243.md) ・ [事前計画](protocols/243.md) ・ [実装](../null_read.py)
 
 ## 使える方向と、信号の大きさ
 

@@ -1222,3 +1222,54 @@ class ReportTablesTest(unittest.TestCase):
             else:
                 self.assertEqual(float(records[tag+' lag=all', 'rank']['mean']), 16.)
         self.assertEqual(len(seen), 176)
+
+    def test_null_routes(self):
+        import numpy as np
+        from tools.plot_null_routes import CASES, values
+        rows, archive = read_tables(243, 'null_routes.csv')
+        self.assertEqual(len(rows), 96)
+        chart = values()
+        checked = set()
+
+        def check(text, tag, name):
+            entry = archive['primary', tag+' '+name]
+            self.check_interval(text, entry)
+            checked.add(entry['metric'])
+            return ('+' if float(entry['joint_lower']) > 0 else
+                    '-' if float(entry['joint_upper']) < 0 else '?')
+
+        for i, (r, s, t) in enumerate(CASES):
+            tag = f'r={r} sigma={s}'
+            label = [s, r.replace('-', '−')]
+            signs = {'U_E_minus_Z': '??++?+++', 'W_E_minus_Z': '+++++++-'}
+            for j, fields in enumerate([('U_E_minus_Z', 'N_E_minus_Z'), ('W_E_minus_Z', 'N_minus_W_change')]):
+                row = rows[16+i+8*j]
+                self.assertEqual(row[:3], label+['前半' if t == 'early' else '後半'])
+                for cell, name in zip(row[3:], fields, strict=True):
+                    sign = check(cell, tag+' '+t, name)
+                    self.assertEqual(sign, signs.get(name, '++++++++')[i])
+                    if name.endswith('minus_Z'):
+                        record = archive['primary', tag+' '+t+' '+name]
+                        expected = [1000.*float(record[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                        np.testing.assert_array_equal(chart['UNW'.index(name[0]), i], expected)
+            if t != 'early':
+                continue
+            for j, mode in enumerate('ZELR'):
+                idx = 2*i+j
+                scope = tag+' '+mode
+                losses = [f"{float(archive[scope+' lag=early', m]['mean']):.6f}" for m in 'UNABWXO']
+                self.assertEqual(rows[idx], [*label, mode, *losses])
+                for group, pairs in enumerate(['UN UA BN', 'UB AN', 'UW NW', 'WX WO']):
+                    row = rows[32+16*group+idx]
+                    self.assertEqual(row[:3], [*label, mode])
+                    for text, pair in zip(row[3:], pairs.split(), strict=True):
+                        found = check(text, scope, '_minus_'.join(pair))
+                        self.assertEqual(found, '?' if pair == 'AN' and idx == 3 else '+')
+                for lag in (1, 8, 14, 20):
+                    here = scope+f' lag={lag}'
+                    n = min(16, 4+(lag//2 if mode == 'Z' else lag))
+                    self.assertEqual(float(archive[here, 'rank']['mean']), n)
+                    other = 'r=-0.6 sigma=0.03 '+('Z' if mode == 'Z' else 'E')+f' lag={lag}'
+                    self.assertAlmostEqual(float(archive[here, 'null_cost']['mean'])*float(s)**2,
+                                           float(archive[other, 'null_cost']['mean'])*.03**2, places=10)
+        self.assertEqual(len(checked), 176)
