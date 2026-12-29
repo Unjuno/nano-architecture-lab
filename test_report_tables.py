@@ -753,3 +753,42 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual((sign.sum(0) == 2).sum(), 5)
         self.assertEqual((sign.sum(0) == -2).sum(), 2)
         self.assertEqual((sign.prod(0) < 0).sum(), 5)
+
+    def test_row_transport(self):
+        from tools.plot_row_transport import CELLS, values
+        _, archive = read_tables(217, 'row_transport.csv')
+        note = (ROOT/'docs'/'experiments'/'217.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|\d', s)]
+        self.assertEqual(len(rows), 46)
+        seen = set()
+
+        def check(entries, tag, keys):
+            for text, key in zip(entries, keys, strict=True):
+                metric = tag+' '+key
+                self.check_interval(text, archive['primary', metric])
+                seen.add(metric)
+
+        for i, (p, b) in enumerate(CELLS):
+            tag = f'p={p} beta={b}'
+            for start in (0, 12, 24):
+                self.assertEqual(rows[start+i][:2], [p, b])
+            levels = [f"{float(archive[tag+' lag=all', k]['mean']):.6f}"
+                      for k in ('A', 'P', 'D', 'Z', 'P0', 'G0', 'G')]
+            self.assertEqual(rows[i][2:], levels)
+            check(rows[12+i][2:], tag, ('A_minus_P', 'Z_minus_P', 'Z_minus_D'))
+            check(rows[24+i][2:], tag, ('P_minus_D', 'P_minus_P0'))
+            if int(p) > 16:
+                row = rows[38+i-6]
+                self.assertEqual(row[:2], [p, b])
+                check(row[2:3], tag, ('P0_minus_G0',))
+                self.assertEqual(row[3:], [f"{float(archive[tag+' lag=128', 'norm_squared']['mean']):.6f}"])
+        for j, b in enumerate(('0.5', '1.0')):
+            for start, fields in [(36, ('noise_16_minus_15', 'noise_16_minus_17')),
+                                  (44, ('norm_17_minus_24', 'norm_24_minus_64'))]:
+                self.assertEqual(rows[start+j][0], b)
+                check(rows[start+j][1:], 'beta='+b, fields)
+        self.assertEqual(len(seen), 74)
+        data = values()
+        self.assertEqual(data.shape, (3, 12, 3))
+        self.assertEqual((data[:, :, 1] > 0.).sum(1).tolist(), [12, 3, 12])
+        self.assertEqual((data[1, :, 2] < 0.).sum(), 9)

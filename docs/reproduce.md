@@ -377,6 +377,7 @@ OPENBLAS_NUM_THREADS=1 python route_timing.py route_timing_pairs.csv > route_tim
 OPENBLAS_NUM_THREADS=1 python value_dimension.py value_dimension_pairs.csv > value_dimension.csv
 OPENBLAS_NUM_THREADS=1 python alignment_gain.py alignment_gain_pairs.csv > alignment_gain.csv
 OPENBLAS_NUM_THREADS=1 python timed_compare.py length_exchange.csv timed_compare_pairs.csv < length_reference.csv > timed_compare.csv
+OPENBLAS_NUM_THREADS=1 python row_transport.py row_transport_pairs.csv row_transport_checks.csv > row_transport.csv
 OPENBLAS_NUM_THREADS=1 python first_components.py first_components_pairs.csv > first_components.csv
 OPENBLAS_NUM_THREADS=1 python pooled_compare.py pooled_compare_pairs.csv < length_reference.csv > pooled_compare.csv
 OPENBLAS_NUM_THREADS=1 python term_retention.py term_retention_pairs.csv > term_retention.csv
