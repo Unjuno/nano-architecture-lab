@@ -17,7 +17,7 @@ class Choice(NamedTuple):
 class Location(NamedTuple):
     """All costs omit the same optimal old-query error without noise."""
     model: Profile
-    total: float
+    total: float | np.ndarray
     center: np.ndarray
     perpendicular: np.ndarray
     norm: np.ndarray
@@ -110,6 +110,14 @@ class Location(NamedTuple):
         scores = np.concatenate([np.where(inside, costs, np.inf),
                                  *(self.value(x, write)[None] for x in boundary)], axis=0)
         return free, lowest(pool, scores)
+
+    def calibrated(self, write, read):
+        """Choose once with estimated energies. Evaluate under the original model."""
+        w, r = np.broadcast_arrays(np.asarray(write, float), np.asarray(read, float))
+        if (not np.isfinite(w+r).all() or (w < 0.).any() or (r < 0.).any()
+                or ((w+r) <= 0.).any()):
+            raise ValueError('nonnegative write and read energies with positive sum required')
+        return self._replace(total=w+r).optima(w)
 
     def crossing(self):
         """Split at which fixed-response cost has zero derivative at t = 1.
