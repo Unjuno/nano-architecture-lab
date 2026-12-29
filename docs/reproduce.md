@@ -411,6 +411,7 @@ OPENBLAS_NUM_THREADS=1 python dual_read.py dual_read_pairs.csv dual_read_checks.
 OPENBLAS_NUM_THREADS=1 python conditional_write.py conditional_write_pairs.csv > conditional_write.csv
 OPENBLAS_NUM_THREADS=1 python blend_energy.py blend_reference.csv blend_energy_pairs.csv > blend_energy.csv
 OPENBLAS_NUM_THREADS=1 python guarded_tradeoff.py guarded_tradeoff_pairs.csv > guarded_tradeoff.csv
+OPENBLAS_NUM_THREADS=1 python guarded_sequence.py guarded_sequence_pairs.csv > guarded_sequence.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

@@ -1,6 +1,6 @@
 # 過去のキーを追加しても状態のずれは増幅し続けない
 
-[研究の概要](../README.md) ・ [1回の最小化](guarded_write.md) ・ [実験232の計画](protocols/232.md) ・ [逐次実装](../key_history.py) ・ [実行例](../examples/guarded_history.py)
+[研究の概要](../README.md) ・ [1回の最小化](guarded_write.md) ・ [実験232の結果](experiments/232.md) ・ [事前計画](protocols/232.md) ・ [逐次実装](../key_history.py) ・ [実行例](../examples/guarded_history.py)
 
 ## 問いと前提
 

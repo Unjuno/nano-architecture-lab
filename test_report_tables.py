@@ -874,3 +874,50 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(data.shape, (3, 8, 3))
         self.assertEqual((data[:, :, 1] > 0.).sum(1).tolist(), [8, 3, 4])
         self.assertEqual((data[:, :, 2] < 0.).sum(1).tolist(), [0, 4, 4])
+
+    def test_guarded_sequence(self):
+        from examples.guarded_history import run
+        from tools.plot_guarded_sequence import CELLS, values
+        rows, archive = read_tables(232, 'guarded_sequence.csv')
+        self.assertEqual(len(rows), 44)
+        changes = ('OU', 'IH', 'MH', 'IM')
+        parts = ('IH', 'HT', 'IT', 'MT')
+        groups = [('lag=1 joint', changes), ('lag=128 joint', changes),
+                  ('change joint', changes), ('lag=128 joint', ('HT', 'IT', 'MT')),
+                  ('lag=128 joint', ('UT', 'OT', 'NT')), ('lag=128 new', parts),
+                  ('lag=128 old', parts), ('lag=128 prefix', parts), ('lag=128 mark', ('NT',))]
+        seen = set()
+        for i, (a, r) in enumerate(CELLS):
+            tag = f'a={a} r={r}'
+
+            def delta(field, pair):
+                return archive['primary', f'{tag} {field} {pair[0]}_minus_{pair[1]}']
+
+            for row in rows[i::4]:
+                self.assertEqual(row[:2], [a, r.replace('-', '−')])
+            self.assertEqual(rows[i][2:], [
+                f"{float(archive[tag+' lag=128 '+m, 'joint']['mean']):.6f}" for m in 'NOUIHTM'])
+            for j, (field, pairs) in enumerate(groups, 1):
+                for text, pair in zip(rows[4*j+i][2:], pairs, strict=True):
+                    record = delta(field, pair)
+                    self.check_interval(text, record)
+                    self.assertGreater(float(record['joint_lower'])*float(record['joint_upper']), 0.)
+                    seen.add(record['metric'])
+            new, before, past = [float(delta('lag=128 '+k, 'HT')['mean'])
+                                 for k in ('new', 'prefix', 'old')]
+            late = (190*past-63*before)/127
+            weight = (new+late)/(late-before)
+            self.assertTrue(63/190 < weight < 1.)
+            self.assertEqual(rows[40+i][2:], [f'{late:+.6f}', f'{weight:.4%}'])
+            self.assertGreater(float(delta('lag=1 joint', 'IM')['joint_lower']), 0.)
+            self.assertLess(float(delta('lag=128 joint', 'IM')['joint_upper']), 0.)
+            self.assertLess(float(delta('change joint', 'IM')['joint_upper']), 0.)
+        self.assertEqual(len(seen), 124)
+        data = values()
+        self.assertTrue((data[:2, :, 1] > 0.).all())
+        self.assertTrue((data[2:, :, 2] < 0.).all())
+        for lag, count, mark, loss in run():
+            self.assertEqual(count, lag+2)
+            self.assertAlmostEqual(mark[0], .6)
+            self.assertAlmostEqual(mark[1], .8)
+            self.assertGreaterEqual(loss, 0.)
