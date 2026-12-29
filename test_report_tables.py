@@ -1315,3 +1315,37 @@ class ReportTablesTest(unittest.TestCase):
                         sign = '+' if triplet[1] > 0 else '-' if triplet[2] < 0 else '?'
                         self.assertEqual(sign, expected.get(key, '++++++++')[i])
         self.assertEqual(len(checked), 152)
+
+    def test_query_rounding(self):
+        import numpy as np
+        from tools.plot_query_rounding import CASES, values
+        rows, archive = read_tables(244, 'query_rounding.csv')
+        self.assertEqual(len(rows), 40)
+        chart = values()
+        checked = set()
+        for i, (b, s, kind) in enumerate(CASES):
+            j = i//2
+            tag = f'beta={b} sigma={s}'
+            for row in rows[j::4]:
+                self.assertEqual(row[:2], [s, b])
+            for pos, (family, keys) in enumerate([('loss', 'FBDRPQ'), ('drift', 'BDRPQ'), ('adjust', 'DRP')]):
+                expected = [float(archive[tag+' lag=all', family+'_'+key]['mean']) for key in keys]
+                self.assertEqual(rows[pos*4+j][2:], [f'{x:.6f}' for x in expected])
+            if kind == 'loss':
+                data = rows[12+j:28:4]
+                pairs = 'BF BD BR BP DP RP BQ DQ PQ QF DF PF'
+            else:
+                data = rows[28+j::4]
+                pairs = 'BD BR BP DP RP BQ DQ PQ'
+            for cell, pair in zip([x for row in data for x in row[2:]], pairs.split(), strict=True):
+                name = tag+' '+kind+'_'+'_minus_'.join(pair)
+                checked.add(name)
+                e = archive['primary', name]
+                triple = [1000.*float(e[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                match = re.findall(r'[+-]?\d+\.\d+', cell.replace('−', '-'))
+                self.assertEqual(match, [f'{x:+.6f}' for x in triple])
+                if pair in ('BD', 'BR', 'BP'):
+                    np.testing.assert_array_equal(chart['DRP'.index(pair[1]), i], triple)
+                    sign = '+' if triple[1] > 0 else '-' if triple[2] < 0 else '?'
+                    self.assertEqual(sign, {'BD': '++++', 'BR': '?-?-', 'BP': '?+?+'}[pair][j])
+        self.assertEqual(len(checked), 80)

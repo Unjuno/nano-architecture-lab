@@ -1,6 +1,6 @@
 # 係数の最後の1桁を、読み出しと次の復元の両方から選ぶ
 
-[研究の概要](../README.md) ・ [実験238の式](half_recovery.md) ・ [実験244の計画](protocols/244.md) ・ [逐次実装](../aware_round.py)
+[研究の概要](../README.md) ・ [実験238の式](half_recovery.md) ・ [実験244の結果](experiments/244.md) ・ [事前計画](protocols/244.md) ・ [逐次実装](../aware_round.py)
 
 ## 1つの係数、2つの距離
 
