@@ -38,6 +38,19 @@ python tools/reproduce.py 207 --figures-only --keep fig-207
 いずれの方法でも元の PNG は上書きしません。生成ファイルの名前と PNG の識別子を確認します。
 `--figures-only` は数値の再検証を行いません。図がない番号を指定したときは、計算を始める前にお知らせします。
 
+### 収録した図と比較する
+
+[図の照合ツール](../tools/verify_figures.py)は収録表を使い、一時ディレクトリに画像を生成して元の PNG とバイト単位で比較します。
+指定した実験の図をすべて確認し、番号を省くと[追試の比較図](replications.md)も含めて照合します。収録表と画像は書き換えません。
+
+```sh
+python tools/verify_figures.py 216 230
+python tools/verify_figures.py
+```
+
+作図には Matplotlib 3.10.8 と Noto Sans CJK JP を使いました。フォント、描画ライブラリや PNG の付加情報が違うと、同じ数値でもバイト列が変わることがあります。
+その場合は `--figures-only` で出力して比較してください。実験の再実行と CSV の照合は上の手順で別に行います。
+
 ## 評価標本の重複と選択
 
 [評価シードの照合記録](seed_audit.md)は、実験129以降の各評価範囲と比較表の行数を示します。

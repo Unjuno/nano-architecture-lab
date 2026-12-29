@@ -95,7 +95,7 @@ def notes(rows):
     return '\n'.join(lines)
 
 
-def plot(rows):
+def plot(rows, *, target=None):
     import matplotlib as mpl
     mpl.use('Agg')
     import matplotlib.pyplot as plt
@@ -146,7 +146,7 @@ def plot(rows):
     ax.axvline(0, color='#4d6674', lw=1.4, ls='--', zorder=1)
     ax.set_xlabel(r'方式 − 比較先  （$\times 10^{-9}$）', color=muted, size=12)
     fig.text(.038, .036, '† 初回の副次比較　　n は各8,192シードのうち強弱の両群を含むシード数。区間は比較ごとに算出。', size=11, color=muted)
-    fig.savefig(DOCS / 'replications.png', dpi=155, facecolor='white')
+    fig.savefig(target or DOCS / 'replications.png', dpi=155, facecolor='white')
     plt.close(fig)
 
 
