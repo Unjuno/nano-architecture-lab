@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>いまの出力、次に残る記憶 ｜ Nano Architecture Lab</title>
+<style>
+:root {
+  --ink:#122e36; --muted:#435d61; --line:#cbd8d5; --warm:#a6431a; --green:#006354;
+  --mist:#e1f2ea; --paper:#f5f7f4; --white:#fff; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans CJK JP",sans-serif;
+  color:var(--ink); background:var(--paper); font-synthesis:none;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,figure,dl,dd {margin:0}
+main,header,footer {width:min(1180px,92vw); margin-inline:auto}
+header,footer,.between {display:flex; align-items:center; justify-content:space-between; gap:12px}
+header {padding:23px 0 17px; border-bottom:1px solid var(--line); font:600 1rem/1.3 var(--mono)}
+header div {display:flex; gap:12px; align-items:center}
+header small {color:var(--green); font-size:.82rem}
+h1 {font-size:clamp(1.65rem,3.1vw,2.45rem); line-height:1.35; letter-spacing:.012em; margin:29px 0 9px}
+.intro {font-size:.97rem; max-width:68em; color:var(--muted)}
+h2 {font-size:1.04rem; line-height:1.6}
+h3 {font-size:.89rem; margin-bottom:4px}
+button,input {font:inherit; color:inherit}
+button {border:1px solid var(--line); background:white; padding:8px 14px; cursor:pointer; border-radius:7px;
+  line-height:1.4; font-size:.88rem; font-weight:600; min-height:40px}
+button:hover {border-color:var(--green); color:var(--green)}
+button[aria-pressed=true] {background:var(--green); color:white; border-color:var(--green)}
+:focus-visible {outline:3px solid #ad5200; outline-offset:4px}
+.presets {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:23px 0 18px}
+.presets>span {font-size:.84rem; color:var(--muted); margin-right:6px}
+#reset {margin-left:auto; border:0; text-decoration:underline; background:none; font-weight:500; font-size:.82rem}
+section.board {background:white; border:1px solid var(--line); border-radius:16px;
+  display:grid; grid-template-columns:32fr 40fr 28fr; align-items:stretch}
+.board>div,.board>figure {padding:24px 26px; min-width:0}
+.board>figure {border-inline:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:8px}
+.board>figure h2 {width:100%}
+.kicker {font:600 .78rem var(--mono); color:var(--green); margin-right:8px}
+.control {margin-top:16px}
+.control label {font-size:.9rem; font-weight:600}
+.symbol {display:inline-block; font:italic 1.08rem Georgia,serif; width:1.5em; color:var(--green)}
+input[type=number] {text-align:right; font:600 1rem var(--mono); font-variant-numeric:tabular-nums; width:5.7em;
+  padding:6px 2px; border:1px solid var(--line); border-radius:5px; background:var(--paper)}
+input[type=range] {display:block; width:100%; height:24px; cursor:pointer; accent-color:var(--green); margin:4px 0 0}
+.toggle {margin-top:18px; border-top:1px solid var(--line); padding-top:15px}
+.toggle label {display:flex; gap:9px; font-size:.91rem; font-weight:600; align-items:center}
+.toggle input {height:19px; width:19px; margin:0; accent-color:var(--green)}
+.toggle p,figcaption,.hint {font-size:.8rem; color:var(--muted); line-height:1.65}
+.toggle p {margin:6px 0 0 28px}
+#plot {width:100%; max-width:375px; color:var(--ink); height:auto; overflow:visible}
+#plot text {font-size:13.5px; fill:var(--muted)}
+#plot .tick {font:12px var(--mono)}
+#plot .axislabel {font-weight:600; fill:var(--ink)}
+.legend {font-size:.85rem; display:flex; gap:24px; align-items:center}
+.now,.next {display:inline-flex; align-items:center; gap:7px; font-weight:600}
+.now {color:var(--warm)}
+.next {color:var(--green)}
+.now::before,.next::before {content:""; display:inline-block; width:10px; height:10px; flex-shrink:0}
+.now::before {background:var(--warm); transform:rotate(45deg); border-radius:1px}
+.next::before {border:2.5px solid var(--green); border-radius:100%}
+figcaption {align-self:stretch}
+.results {display:flex; flex-direction:column; gap:18px}
+.results dt {font-size:.9rem}
+.results dd:not(.hint) {margin:5px 0 0; font:600 clamp(1.02rem,1.75vw,1.36rem)/1.4 var(--mono); white-space:nowrap}
+.results dl+dl {border-top:1px solid var(--line);padding-top:15px}
+.results strong {font:600 .94rem var(--mono)}
+#note {margin-top:auto; font-size:.87rem; background:var(--mist); color:#084d40; padding:15px 16px; border-radius:9px; line-height:1.8}
+.secondary {margin-top:27px}
+.secondary>p {margin:5px 0 15px; color:var(--muted);font-size:.92rem}
+table {width:100%; text-align:right; border-collapse:collapse; font-size:.88rem}
+caption {text-align:left; margin-bottom:5px}
+th,td {padding:10px 14px; border-bottom:1px solid var(--line)}
+th:first-child,td:first-child {text-align:left}
+thead th {font-size:.82rem; color:var(--muted); font-weight:500}
+td {font:500 .96rem/1.5 var(--mono)}
+tbody tr.active {background:var(--mist); color:#004d3f}
+tbody tr.active th::before {content:"● "; color:var(--green)}
+details {padding:17px 0; margin-top:14px; color:var(--muted); font-size:.91rem}
+summary {font-weight:600; cursor:pointer; color:var(--ink); width:fit-content}
+details p {max-width:72em; margin:12px 0}
+.eq {font:1.02rem/1.9 Georgia,serif; color:var(--ink)}
+footer {margin-top:10px; padding:19px 0 32px; border-top:1px solid var(--line); font-size:.8rem; color:var(--muted); flex-wrap:wrap}
+footer a {color:var(--green); margin-right:15px; text-underline-offset:4px}
+@media(max-width:980px) {
+  section.board {grid-template-columns:1fr 1.15fr}
+  .board>figure {border-right:0}
+  .board>.results {grid-column:1/-1; border-top:1px solid var(--line); display:grid; grid-template-columns:1fr 1fr 1fr}
+  .results dl+dl {padding:0; border-top:0}
+  .results h2 {grid-column:1/-1}
+  #note {grid-column:1/-1; margin:0}
+}
+@media(max-width:660px) {
+  header {padding:15px 0; font-size:.79rem}
+  header div {gap:6px}
+  header small {font-size:.7rem}
+  header svg {width:23px}
+  .presets {display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:16px 0}
+  .presets>span {display:none}
+  button {padding:8px 3px; font-size:.79rem}
+  #reset {margin-left:0}
+  .board>div,.board>figure {padding:19px 16px}
+  section.board,.board>.results {grid-template-columns:1fr}
+  .control {margin-top:10px}
+  .board>figure {border:0; border-top:1px solid var(--line)}
+  .board>.results {gap:13px}
+  .results dl {display:grid; grid-template-columns:1fr auto; align-items:center}
+  .results dl+dl {border-top:1px solid var(--line); padding-top:13px}
+  .results dd:not(.hint) {margin:0}
+  .results .hint {grid-column:1/-1}
+  .results dt {font-size:.81rem}
+  .intro {font-size:.91rem}
+  th,td {padding:9px 4px; font-size:.79rem}
+  thead th {font-size:.73rem}
+  .secondary {margin-top:19px}
+}
+@media(max-width:365px) {
+  main,header,footer {width:94vw}
+  h1 {font-size:1.4rem}
+  .results dl {display:block}
+  header small {display:none}
+}
+@media print {
+  body {background:white}
+  .presets,summary {display:none}
+  .board {break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+    <rect x="1" y="1" width="30" height="30" rx="8" fill="#006354"/>
+    <path d="M8 23V9L16 17L24 9V23" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="16" cy="22" r="2.1" fill="#c6f5cf"/></svg>Nano Architecture Lab</div>
+  <small>Gated DeltaNet</small>
+</header>
+<main>
+  <h1>いまの出力、次に残る記憶</h1>
+  <p class="intro">古い値を1件保存した状態で、似たキーに新しい値を書き込みます。古いキーでいま読む答えと、次にゲートを開いて読む答えを比べてみましょう。</p>
+  <noscript>計算には JavaScript を有効にしてください。外部サービスへの接続は不要です。</noscript>
+  <div class="presets" role="group" aria-label="設定例">
+    <span>条件を試す</span>
+    <button type="button" id="hide">出力だけ隠す</button>
+    <button type="button" id="skip">書き込みも止める</button>
+    <button type="button" id="protect">古いキーを守る</button>
+    <button type="button" id="reset">初期値に戻す</button>
+  </div>
+  <section class="board" aria-label="単一ヘッドの書き込みと読み出し">
+    <div>
+      <h2><span class="kicker">01</span>書き込みと出力の設定</h2>
+      <div id="controls"></div>
+      <div class="toggle">
+        <label><input type="checkbox" id="guard">古いキーを保護する</label>
+        <p>書き込み方向を変更します。保持率による減衰は残ります。</p>
+      </div>
+    </div>
+    <figure>
+      <h2><span class="kicker">02</span>古いキーで読む2つの答え</h2>
+      <svg viewBox="0 0 360 315" id="plot" role="img" aria-labelledby="plotTitle plotDesc">
+        <title id="plotTitle">古い値と新しい値を軸にした読み出しベクトル</title>
+        <desc id="plotDesc">数値は結果欄にも表示します。</desc>
+        <defs>
+          <pattern id="grid" x="54" y="30" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M0 60V0H60" stroke="#cfddd8" fill="none" stroke-width="1.2"/>
+          </pattern>
+        </defs>
+        <rect x="54" y="30" width="240" height="240" fill="#f5f8f5"/>
+        <rect x="54" y="30" width="240" height="240" fill="url(#grid)" stroke="#d9e5e0"/>
+        <path d="M54 24V270H305" stroke="#728784" fill="none" stroke-width="1.5"/>
+        <text class="axislabel" x="54" y="17">新しい値の成分</text>
+        <text class="axislabel" x="226" y="310">古い値の成分</text>
+        <g class="ticks">
+          <text class="tick" x="40" y="274" text-anchor="end">0</text>
+          <text class="tick" x="40" y="154" text-anchor="end">0.5</text>
+          <text class="tick" x="40" y="34" text-anchor="end">1</text>
+          <text class="tick" x="54" y="289" text-anchor="middle">0</text>
+          <text class="tick" x="174" y="289" text-anchor="middle">0.5</text>
+          <text class="tick" x="294" y="289" text-anchor="middle">1</text>
+        </g>
+        <path id="ghost" stroke="#7c908e" stroke-dasharray="4 4" fill="none" stroke-width="1.6"/>
+        <path id="future" stroke="#006354" stroke-width="3.6" fill="none"/>
+        <path id="current" stroke="#b34719" stroke-width="3.2" fill="none"/>
+        <circle cx="294" cy="270" r="4.3" fill="#506366"/>
+        <text x="306" y="262">正解</text>
+        <circle id="end" cx="0" cy="0" r="9" stroke="#006354" stroke-width="3" fill="white"/>
+        <path id="start" fill="#b34719" stroke="white" stroke-width="1.2" d="M0 -8L8 0L0 8L-8 0Z"/>
+      </svg>
+      <div class="legend"><span class="now">いまの出力</span><span class="next">次に読む値</span></div>
+      <figcaption>点線は次に読む値と正解の距離です。次回は状態を保ち、書き込まずに出力ゲートを全開にします。</figcaption>
+    </figure>
+    <div class="results">
+      <h2><span class="kicker">03</span>読み出しの結果</h2>
+      <dl><dt class="now">いまの出力</dt><dd id="visible"></dd><dd class="hint">出力の長さの二乗　<strong id="power"></strong></dd></dl>
+      <dl><dt class="next">次に読む値</dt><dd id="stored"></dd><dd class="hint">古い値との二乗誤差　<strong id="error"></strong></dd></dl>
+      <dl><dt>新しいキーで読む値</dt><dd id="recent"></dd><dd class="hint">新しい値との二乗誤差　<strong id="newError"></strong></dd></dl>
+      <p id="note" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="secondary">
+    <h2>古いキーを守るための更新量</h2>
+    <p id="tradeoff"></p>
+    <table aria-label="標準の書き込みと保護付きの書き込みの比較">
+      <thead><tr><th scope="col">方向</th><th scope="col">古い値の<br>二乗誤差</th><th scope="col">新しい値の<br>二乗誤差</th><th scope="col">更新量の<br>二乗</th></tr></thead>
+      <tbody>
+        <tr id="plain"><th scope="row">通常</th><td></td><td></td><td></td></tr>
+        <tr id="shield"><th scope="row">保護</th><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <details>
+    <summary>計算式と仮定を確認する</summary>
+    <p>2次元の単一ヘッドで雑音はありません。古いキー m と古い値は (1, 0)、新しい値 v は (0, 1) です。
+    最初の状態 S は左上の成分だけが1で、残りは0です。新しいキー k は (ρ, √(1 − ρ²)) とします。</p>
+    <p class="eq">e = v − α Sᵀk<br>S′ = α S + z eᵀ<br>いまの出力 = g S′ᵀm<br>次に読む値 = S′ᵀm</p>
+    <p>通常の方向は z = βk、保護すると z = β(k − ρm)/(1 − ρ²)。後者は実験231で確認した方向を β 倍しています。
+    どちらでも kᵀz = β となり、新しいキーで読む値 S′ᵀk は同じです。表はゲート適用前の誤差と ‖z eᵀ‖² を示します。</p>
+    <p>ρ が1に近づくほど、保護に必要な更新量が増えます。ρ = 1 かつ β &gt; 0 では、残差があると両方の条件を同時に満たせません。
+    このため操作範囲は0〜0.999です。β = 0 ならどちらも書き込みません。</p>
+    <p>入力は小数第3位まで。表示は丸めています。学習済みモデルでの評価や、長い系列の安定性を示す例ではありません。</p>
+  </details>
+</main>
+<footer>
+  <span>単一ヘッドの計算例 ・ オフラインで動作</span>
+  <nav aria-label="GitHub の関連資料">
+    <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/experiments/001.md">実験01</a>
+    <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/experiments/231.md">実験231</a>
+    <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/guarded_write.md">式の導出</a>
+  </nav>
+</footer>
+<script id="model">
+"use strict";
+function calculate({alpha, beta, gate, rho, guard}) {
+  const params = [alpha, beta, gate, rho];
+  if (!params.every(x => Number.isFinite(x) && x >= 0 && x <= 1) || rho >= 1) {
+    throw new RangeError("各係数は 0〜1、キーの類似度は 1 未満です。");
+  }
+  const orthogonal = Math.sqrt(1 - rho * rho);
+  const [u, v] = guard ? [0, beta / orthogonal] : [beta * rho, beta * orthogonal];
+  const prediction = alpha * rho;
+  const stored = [alpha - u * prediction, u];
+  const visible = stored.map(x => gate * x);
+  const recent = [prediction * (1 - beta), beta];
+  const energy = (u ** 2 + v ** 2) * (1 + prediction ** 2);
+  const power = visible[0] ** 2 + visible[1] ** 2;
+  const error = (stored[0] - 1) ** 2 + stored[1] ** 2;
+  const newError = recent[0] ** 2 + (recent[1] - 1) ** 2;
+  return {visible, stored, recent, energy, power, error, newError};
+}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const presets = {
+  hide: {alpha:1, beta:1, gate:0, rho:.8, guard:false},
+  skip: {alpha:1, beta:0, gate:0, rho:.8, guard:false},
+  protect: {alpha:1, beta:1, gate:0, rho:.8, guard:true},
+  reset: {alpha:1, beta:.5, gate:.25, rho:.8, guard:false},
+};
+const settings = {...presets.reset};
+const fields = [
+  ["alpha", "α", "保持率", 1],
+  ["beta", "β", "書き込み率", 1],
+  ["gate", "g", "出力ゲート", 1],
+  ["rho", "ρ", "キーの類似度", .999],
+];
+const point = ([x, y]) => [54 + 240 * x, 270 - 240 * y];
+const vector = xs => "(" + xs.map(x => x.toFixed(3)).join(", ") + ")";
+function format(x) {
+  if (x === 0) return "0";
+  if (x < .0001) return x.toExponential(2);
+  if (x >= 10) return x.toFixed(2);
+  return x.toFixed(4);
+}
+function explain({alpha, beta, gate, rho, guard}) {
+  let read = "出力ゲートを動かすと、いまの出力だけが変わります。";
+  if (gate === 0) read = "ゲートを閉じたので、いまの出力はゼロです。";
+  else if (gate === 1) read = "ゲートが全開なので、いまと次の答えは重なります。";
+  if (alpha === 0) return "保持率がゼロなので、書き込み前に古い値が消えます。" +
+    (beta * rho > 0 && !guard ? "次に古いキーで読むと、新しい値の成分だけが出ます。" : "古いキーでは何も読めません。");
+  const old = alpha === 1 ? "古い値はそのままです。" : "古い値は保持率の分だけ残ります。";
+  if (beta === 0) return read + " 書き込みを止めたので、" + old;
+  if (rho === 0) return read + " キーが直交するため、両方の方向で" + old;
+  if (guard) return read + " 保護により、" + old;
+  return read + " 次の読み出しに含まれる新しい値の成分は " + format(beta * rho) + " です。";
+}
+function render() {
+  const {rho, beta, guard} = settings;
+  const results = [false, true].map(guard => calculate({...settings, guard}));
+  const result = results[Number(guard)];
+  for (const id of ["visible", "stored", "recent"]) byId(id).textContent = vector(result[id]);
+  for (const id of ["power", "error", "newError"]) byId(id).textContent = format(result[id]);
+  const future = point(result.stored);
+  const current = point(result.visible);
+  byId("ghost").setAttribute("d", "M" + future + "L294 270");
+  byId("future").setAttribute("d", "M54 270L" + future);
+  byId("current").setAttribute("d", "M54 270L" + current);
+  byId("end").setAttribute("cx", future[0]);
+  byId("end").setAttribute("cy", future[1]);
+  byId("start").setAttribute("transform", "translate(" + current + ")");
+  byId("plotDesc").textContent = "いまの出力 " + vector(result.visible) +
+    "。次に読む値 " + vector(result.stored) + "。正解は (1, 0)。";
+  byId("note").textContent = explain(settings);
+  for (const [i, id] of ["plain", "shield"].entries()) {
+    const row = byId(id);
+    row.classList.toggle("active", Boolean(i) === guard);
+    row.setAttribute("aria-current", String(Boolean(i) === guard));
+    ["error", "newError", "energy"].forEach((key, j) => {
+      row.cells[j + 1].textContent = format(results[i][key]);
+    });
+  }
+  let comparison = "新しいキーでの答えは同じです。";
+  if (beta === 0) comparison += "書き込み率がゼロなので、どちらの更新量もゼロです。";
+  else if (rho === 0) comparison += "キーが直交するため、通常の書き込みでも古いキーに干渉しません。";
+  else comparison += "保護すると古いキーへの干渉を防げますが、更新量の二乗は通常の約 " +
+    (1 / (1 - rho * rho)).toFixed(3) + " 倍です。";
+  byId("tradeoff").textContent = comparison;
+  for (const [name, preset] of Object.entries(presets)) {
+    if (name !== "reset") byId(name).setAttribute("aria-pressed",
+      String(Object.keys(preset).every(id => settings[id] === preset[id])));
+  }
+}
+function synchronize() {
+  for (const [id] of fields) {
+    byId(id).value = settings[id];
+    byId(id + "-number").value = settings[id].toFixed(3);
+  }
+  byId("guard").checked = settings.guard;
+  render();
+}
+for (const [id, symbol, name, max] of fields) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "control";
+  wrapper.innerHTML = '<div class="between"><label for="' + id + '"><span class="symbol">' +
+    symbol + '</span>' + name + '</label><input type="number" id="' + id + '-number" aria-label="' +
+    name + 'の数値"></div><input type="range" id="' + id + '">';
+  byId("controls").appendChild(wrapper);
+  const slider = byId(id);
+  const input = byId(id + "-number");
+  for (const control of [slider, input]) {
+    control.min = 0;
+    control.max = max;
+    control.step = .001;
+  }
+  slider.addEventListener("input", () => {
+    settings[id] = slider.valueAsNumber;
+    input.value = settings[id].toFixed(3);
+    render();
+  });
+  input.addEventListener("input", () => {
+    if (!Number.isFinite(input.valueAsNumber)) return;
+    const x = Math.max(0, Math.min(max, input.valueAsNumber));
+    settings[id] = Math.round(x * 1000) / 1000;
+    slider.value = settings[id];
+    render();
+  });
+  input.addEventListener("blur", () => {input.value = settings[id].toFixed(3);});
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") input.blur();
+  });
+}
+byId("guard").addEventListener("change", e => {
+  settings.guard = e.target.checked;
+  render();
+});
+for (const [id, preset] of Object.entries(presets)) {
+  byId(id).addEventListener("click", () => {
+    Object.assign(settings, preset);
+    synchronize();
+  });
+}
+synchronize();
+</script>
+</body>
+</html>
