@@ -1049,3 +1049,42 @@ class ReportTablesTest(unittest.TestCase):
         final = run()[-1]
         self.assertAlmostEqual(final[1]/scalar_path(128)[-1], 1., 10)
         self.assertEqual([f'{v:.3f}' for v in final[2:4]], ['2.128', '1.870'])
+
+    def test_width_selection(self):
+        import numpy as np
+        from tools.plot_width_selection import METRICS, values
+        note = (ROOT/'docs'/'experiments'/'208.md').read_text()
+        with (ROOT/'width_selection_pairs.csv').open() as f:
+            pairs = list(csv.DictReader(f))
+        with (ROOT/'width_selection.csv').open() as f:
+            summary = {r['metric']: r for r in csv.DictReader(f)}
+        data = values()
+        self.assertEqual(data.shape, (6, 3))
+        self.assertEqual(len(pairs), int(summary['both_gap']['common']))
+        ids = [int(r['seed']) for r in pairs]
+        self.assertEqual(ids, sorted(set(ids)))
+        self.assertTrue(all(724000 <= seed < 789536 for seed in ids))
+
+        def column(key):
+            return np.array([float(r[key]) for r in pairs])
+
+        def signed(x):
+            return f'{x:+.3f}'.replace('-', '−')
+
+        np.testing.assert_allclose(column('both_gap')+column('one_gap'), column('either_gap'),
+                                   rtol=0., atol=1.e-17)
+        np.testing.assert_allclose(column('midpoint_gap'), .5*column('either_gap')+
+                                   column('curvature_credit'), rtol=0., atol=1.e-17)
+        self.assertTrue((column('curvature_credit') >= 0.).all())
+        for i, key in enumerate(METRICS):
+            mean, lo, hi = data[i+1]
+            self.assertIn(f'|{signed(mean)}|[{signed(lo)}, {signed(hi)}]|', note)
+            x = column(key)*1.e9
+            self.assertAlmostEqual(x.mean(), mean, 10)
+            rest = (x.sum()-x)/(len(x)-1)
+            self.assertIn(f'|{signed(rest.min())}|{signed(rest.max())}|', note)
+        for group in ['both', 'one']:
+            totals = [int(column(group+'_'+k).sum()) for k in ('pairs', 'different', 'affected')]
+            self.assertIn('|'+'|'.join(f'{v:,}' for v in totals)+'|', note)
+        for key in ['predicted_both', 'predicted_one', 'predicted_midpoint', 'curvature_credit']:
+            self.assertIn('|'+signed(column(key).mean()*1.e9)+'|', note)

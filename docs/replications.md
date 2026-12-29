@@ -33,6 +33,12 @@
 |幅の連続最適化|見送り後の配分|[初回192](experiments/192.md)|192|−5.677|[−11.627, −0.366]|[集計](../continuous_width.csv) ・ [シード別](../continuous_width_pairs.csv)|
 |幅の連続最適化|見送り後の配分|[追試193](experiments/193.md)|192|+0.573|[−4.916, +6.358]|[集計](../continuous_width_replication.csv) ・ [シード別](../continuous_width_replication_pairs.csv)|
 
+## 値だけを引き直した2行での比較
+
+別の標本数を使った[実験196](experiments/196.md)と[独立追試208](experiments/208.md)では、同じキー経路の2行だけで幅を交換しました。
+初回に32,768シード、追試に65,536シードを使いました。上の5組とは交換の単位が異なります。
+[主比較と4つの副次比較の図](width_selection.png) ・ [追試のシード別結果](../width_selection_pairs.csv)
+
 ## 検算と再生成
 
 [描画スクリプト](../tools/plot_replications.py)はシード別の両方式の差から平均と区間を再計算し、集計表と照合してから図とこのページを生成します。

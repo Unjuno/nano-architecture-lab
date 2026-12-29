@@ -127,9 +127,13 @@ def draw(number, commands, work):
         (work / 'docs').mkdir()
         for path in (ROOT / 'tools').glob('plot_*.py'):
             shutil.copyfile(path, work / 'tools' / path.name)
-        if 'plot_marked_gate.py' in scripts:
-            # The replication figure includes the first experiment for context.
-            shutil.copyfile(ROOT / 'marked_gate.csv', work / 'marked_gate.csv')
+        # The paired-repeat figures include the first experiment for context.
+        earlier = {'plot_marked_gate.py': 'marked_gate.csv',
+                   'plot_width_selection.py': 'paired_width.csv'}
+        for script in scripts:
+            if script in earlier:
+                name = earlier[script]
+                shutil.copyfile(ROOT / name, work / name)
         for script in scripts:
             print(f'作図　tools/{script}', flush=True)
             subprocess.run([sys.executable, '-B', str(work / 'tools' / script)], cwd=work,

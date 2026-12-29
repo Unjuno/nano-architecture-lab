@@ -83,7 +83,11 @@ def notes(rows):
         lines.append(f'|{method}|{baseline}|[{kind}{number}](experiments/{number}.md){marker}'
                      f'|{n}|{signed(mean)}|[{signed(lo)}, {signed(hi)}]'
                      f'|[集計](../{name}.csv) ・ [シード別](../{name}_pairs.csv)|')
-    lines.extend(['', '## 検算と再生成', '',
+    lines.extend(['', '## 値だけを引き直した2行での比較', '',
+                  '別の標本数を使った[実験196](experiments/196.md)と[独立追試208](experiments/208.md)では、同じキー経路の2行だけで幅を交換しました。',
+                  '初回に32,768シード、追試に65,536シードを使いました。上の5組とは交換の単位が異なります。',
+                  '[主比較と4つの副次比較の図](width_selection.png) ・ [追試のシード別結果](../width_selection_pairs.csv)',
+                  '', '## 検算と再生成', '',
                   '[描画スクリプト](../tools/plot_replications.py)はシード別の両方式の差から平均と区間を再計算し、集計表と照合してから図とこのページを生成します。',
                   '日本語フォント Noto Sans CJK JP を用意し、リポジトリのルートで実行します。', '',
                   '```sh', 'python -m pip install numpy matplotlib',

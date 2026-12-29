@@ -2,13 +2,13 @@
 
 [研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
 
-結果を収録した **106件の実験**で、新規評価用のシード計 **909,312個**に範囲の重複はありませんでした。
+結果を収録した **107件の実験**で、新規評価用のシード計 **974,848個**に範囲の重複はありませんでした。
 別に定義した調整・参照用の計13,312個も含めて照合しました。事前計画のみの実験は集計に含めていません。
 
 ## 何を確認したか
 
 1. 各実験の最初の実行ファイルから、評価用の `TEST` と新たに定義した調整・参照用の範囲を読みました。表示は両端を含みます。
-2. 実験161以降の比較表74個、合計430,344行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
+2. 実験161以降の比較表75個、合計431,915行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
 3. 実験161〜196と208は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。
 4. 全シードを使う比較表では欠落も検査しました。実験219は32系列を1ブロックとし、先頭シードが32ずつ進むことと全ブロックの個数を検査します。
 
@@ -115,6 +115,7 @@
 |[205](experiments/205.md)|686400〜690495|4,096|[4,096](../overwrite_stability_pairs.csv)|[overwrite_stability.py](../overwrite_stability.py)|
 |[206](experiments/206.md)|690700〜707083|16,384|[16,384](../transition_trace_pairs.csv)|[transition_trace.py](../transition_trace.py)|
 |[207](experiments/207.md)|707300〜723683|16,384|[16,384](../energy_gate_pairs.csv)|[energy_gate.py](../energy_gate.py)|
+|[208](experiments/208.md)|724000〜789535|65,536|[1,571](../width_selection_pairs.csv)|[width_selection.py](../width_selection.py)|
 |[209](experiments/209.md)|789800〜806183|16,384|[16,384](../projection_limit_pairs.csv)|[projection_limit.py](../projection_limit.py)|
 |[210](experiments/210.md)|806400〜839167|32,768|[32,768](../route_trace_pairs.csv)|[route_trace.py](../route_trace.py)|
 |[211](experiments/211.md)|843800〜860183|16,384|[16,384](../tilt_compare_pairs.csv)|[tilt_compare.py](../tilt_compare.py)|

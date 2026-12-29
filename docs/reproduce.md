@@ -386,6 +386,7 @@ OPENBLAS_NUM_THREADS=1 python innovation_trace.py innovation_trace_pairs.csv > i
 OPENBLAS_NUM_THREADS=1 python overwrite_stability.py overwrite_stability_pairs.csv > overwrite_stability.csv
 OPENBLAS_NUM_THREADS=1 python transition_trace.py transition_trace_pairs.csv > transition_trace.csv
 OPENBLAS_NUM_THREADS=1 python energy_gate.py energy_gate_pairs.csv > energy_gate.csv
+OPENBLAS_NUM_THREADS=1 python width_selection.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv width_selection_pairs.csv width_selection_inputs.csv < tail_scale.csv > width_selection.csv
 OPENBLAS_NUM_THREADS=1 python projection_limit.py projection_limit_pairs.csv > projection_limit.csv
 OPENBLAS_NUM_THREADS=1 python route_trace.py route_trace_pairs.csv route_trace_ranges.csv > route_trace.csv
 OPENBLAS_NUM_THREADS=1 python tilt_compare.py --tune > tilt_tuning.csv
