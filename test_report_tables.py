@@ -972,3 +972,41 @@ class ReportTablesTest(unittest.TestCase):
         memory, results = run()
         self.assertEqual(sum(item.size for item in memory[1:]), 9)
         self.assertEqual(len(results), 4)
+
+    def test_history_rank(self):
+        from examples.sketched_history import run
+        from tools.plot_history_rank import CELLS, values
+        entries, archive = read_tables(234, 'history_rank.csv')
+        self.assertEqual(len(entries), 44)
+        methods = ('I', 'T', 'S1', 'S2', 'S4', 'S8', 'A4', 'F4')
+        comparisons = [('joint', ('I-T', 'I-S1', 'I-S2')), ('joint', ('I-S4', 'I-S8')),
+                       ('retain', methods[2:6]), ('joint', ('S1-S2', 'S2-S4', 'S4-S8')),
+                       ('joint', ('S1-T', 'S2-T', 'S4-T', 'S8-T')),
+                       ('joint', ('A4-S4', 'F4-S4', 'I-F4', 'F4-T'))]
+        comparisons += [(field, ('I-S4', 'S4-T', 'A4-S4', 'F4-S4'))
+                        for field in ('new', 'old', 'prefix')]
+        seen = set()
+        for i, (_, a, r) in enumerate(CELLS[:4]):
+            tag = f'a={a} r={r}'
+            for row in entries[i::4]:
+                self.assertEqual(row[:2], [a, r.replace('-', '−')])
+            losses = [float(archive[tag+' lag=128 '+m, 'joint']['mean']) for m in methods]
+            self.assertEqual(entries[i][2:], [f'{v:.6f}' for v in losses])
+            retained = [(losses[0]-v)/(losses[0]-losses[1]) for v in losses[2:6]]
+            self.assertEqual(entries[12+i][2:], [f'{v:.2%}'.replace('-', '−') for v in retained])
+            for j, (field, pairs) in enumerate(comparisons, 1):
+                row = entries[(j+(j > 2))*4+i]
+                for cell, pair in zip(row[2:], pairs, strict=True):
+                    key = tag+' '+field+' '+pair.replace('-', '_minus_')
+                    record = archive['primary', key]
+                    self.check_interval(cell, record)
+                    self.assertGreater(float(record['joint_lower'])*float(record['joint_upper']), 0.)
+                    seen.add(key)
+        self.assertEqual(len(seen), 128)
+        data = values()
+        self.assertEqual(data.shape, (3, 16, 3))
+        self.assertEqual([int((v > 0.).sum()) for v in data[1, :, 1].reshape(4, 4)], [0, 0, 2, 4])
+        self.assertEqual(int((data[2, -4:, 1] > 0.).sum()), 3)
+        sketch, error = run()
+        self.assertEqual(sketch.factor.size, 12)
+        self.assertLess(error, 1.e-12)
