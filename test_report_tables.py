@@ -684,3 +684,32 @@ class ReportTablesTest(unittest.TestCase):
                     tag = f"five sigma={sigma} {period} {'BGH'[i]}_minus_{'BGH'[k]}"
                     expected = [float(row[tag]) for row in rows]
                     np.testing.assert_allclose(x[:, i]-x[:, k], expected, atol=1e-13, rtol=0.)
+
+    def test_guarded_tradeoff(self):
+        from tools.plot_guarded_tradeoff import CELLS, values
+        _, archive = read_tables(231, 'guarded_tradeoff.csv')
+        note = (ROOT/'docs'/'experiments'/'231.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|0\.\d{4}\|', s)]
+        groups = [('joint', ('OU', 'OH', 'UH')), ('joint', ('IH', 'IM', 'MH')),
+                  ('new', ('IH', 'IM', 'MH')), ('old', ('IH', 'IM', 'MH')),
+                  ('movement', ('IH', 'IM', 'MH')), ('joint', ('BH', 'NH', 'BM')),
+                  ('joint', ('OM', 'UM', 'NM')), ('mark', ('NH',)),
+                  ('new', ('UH', 'UM')), ('old', ('UH', 'UM'))]
+        self.assertEqual(len(rows), (3+len(groups))*len(CELLS))
+        seen = set()
+        for i, (a, r) in enumerate(CELLS):
+            tag = f'a={a} r={r}'.replace('−', '-')
+            for row in rows[i::8]:
+                self.assertEqual(row[:2], [a, r])
+            for j, field in enumerate(('joint', 'new', 'old')):
+                expect = [f"{float(archive[tag+' '+k, field]['mean']):.6f}" for k in 'NBOUIHM']
+                self.assertEqual(rows[8*j+i][2:], expect)
+            for j, (field, pairs) in enumerate(groups):
+                for text, (left, right) in zip(rows[24+8*j+i][2:], pairs, strict=True):
+                    key = f'{tag} {field} {left}_minus_{right}'
+                    self.check_interval(text, archive['primary', key])
+                    seen.add(key)
+        self.assertEqual(len(seen), 208)
+        data = values()
+        self.assertEqual((data[..., 1] > 0).sum(1).tolist(), [4, 8, 8])
+        self.assertEqual((data[..., 2] < 0).sum(1).tolist(), [4, 0, 0])

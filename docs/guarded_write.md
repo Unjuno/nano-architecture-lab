@@ -1,6 +1,6 @@
 # 指定した読み出しを守る書き込みの費用
 
-[研究の概要](../README.md) ・ [実験231の計画](protocols/231.md) ・ [実装](../guarded_write.py) ・ [2行の例](../examples/protected_pair.py)
+[研究の概要](../README.md) ・ [実験231の結果](experiments/231.md) ・ [事前計画](protocols/231.md) ・ [実装](../guarded_write.py) ・ [2行の例](../examples/protected_pair.py)
 
 ## 何を守るか
 
@@ -66,7 +66,7 @@ C は正定値とする。A = PCP + mmᵀ は正定値で、x = A⁻¹pₖ は m
 **F(Δ★ + D) − F(Δ★) = ‖Dᵀk‖² + tr(DᵀCD)**。
 
 D ≠ 0 では右辺は正であり、最小解は一意。出力の変化を抑えても、他のキーから以前に書いた値を正確に読めるとは限らない。
-以前の誤差と変化の内積が影響するためである。[実験231](protocols/231.md)でこの違いを調べる。
+以前の誤差と変化の内積が影響するためである。[実験231](experiments/231.md)でこの違いを調べた。
 
 ### 数値の上限
 
