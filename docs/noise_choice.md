@@ -1,6 +1,6 @@
 # 雑音の強さを知らずに最後の書き込みと読み出しを決める
 
-[実験251の計画](protocols/251.md) ・ [ゲートについての1変数の式](gate_profile.md) ・ [実装](../noise_choice.py) ・ [実行例](../examples/noise_budget.py)
+[実験251の結果](experiments/251.md) ・ [事前計画](protocols/251.md) ・ [ゲートについての1変数の式](gate_profile.md) ・ [実装](../noise_choice.py) ・ [実行例](../examples/noise_budget.py)
 
 読み出すときにだけ雑音が加わる場合を考える。最新の出力に掛けるゲート y を決めると、過去と最新の二乗誤差を
 最小にする書き込み方向 z(y) は、観測雑音の強さに依存しない。**雑音の情報が必要なのは、どの y を選ぶかを決めるとき**である。

@@ -1590,3 +1590,69 @@ class ReportTablesTest(unittest.TestCase):
             means = [f"{float(archive[label, key]['mean']):.6f}"
                      for key in ('loss', 'new', 'past', 'gate', 'response', 'length2')]
             self.assertIn('|'+mode+'|'+'|'.join(means)+'|', note)
+
+    def test_noise_regret(self):
+        import numpy as np
+        from tools.plot_noise_regret import CASES, FIELDS, LEVELS, values
+        _, data = read_tables(251, 'noise_regret.csv')
+        note = (ROOT/'docs'/'experiments'/'251.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if s.startswith(('|0.', '|1.00|', '|2.00|'))]
+        self.assertEqual(len(rows), 129)
+        self.assertEqual(len(data), 188+572)
+        plot = values()
+        self.assertEqual(plot.shape, (4, 5, 4, 3))
+        checked = set()
+
+        def verify(name, text):
+            rec = data['primary', name]
+            self.assertNotIn(name, checked)
+            checked.add(name)
+            x, lo, hi = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+            self.assertEqual(text, f'{x:+.8f} [{lo:+.8f}, {hi:+.8f}]'.replace('-', '−'))
+            return [x, lo, hi]
+        groups = (('S_minus_N', 'T_minus_N'), ('S_minus_H', 'T_minus_H'),
+                  ('N_minus_H', 'over80'), ('V_minus_N', 'E_minus_N', 'N_minus_C'))
+        for h, level in enumerate(LEVELS):
+            desc = 'sigma='+level
+            means = [f"{float(data[desc, k]['mean']):.8f}" for k in ('row', 'matrix')]
+            freq = [f"{100.*float(data[desc, k]['mean']):.5f}" for k in ('below', 'above')]
+            self.assertEqual(rows[40+h], [level, f'{float(level)**2:.2f}', *means, *freq])
+            for i, (a, r) in enumerate(CASES):
+                base = f'a={a} r={r} sigma={level}'
+                prefix = [a, r.replace('-', '−'), level]
+                idx = h*4+i
+                for start, modes in ((0, 'STJVME'), (20, 'JNCH')):
+                    expected = [f"{float(data[base+' '+m, 'loss']['mean']):.8f}" for m in modes]
+                    self.assertEqual(rows[start+idx], prefix+expected)
+                for j, fields in enumerate(groups):
+                    row = rows[45+20*j+idx]
+                    self.assertEqual(row[:3], prefix)
+                    for printed, name in zip(row[3:], fields, strict=True):
+                        triple = verify(base+' '+name, printed)
+                        if name in FIELDS:
+                            np.testing.assert_array_equal(plot[FIELDS.index(name), h, i], triple)
+        for i, (a, r) in enumerate(CASES):
+            label = f'a={a} r={r}'
+            row = rows[125+i]
+            means = [f"{float(data[label+' '+m, 'worst']['mean']):.8f}" for m in 'VME']
+            self.assertEqual(row[:5], [a, r.replace('-', '−'), *means])
+            for text, m in zip(row[5:], 'VM', strict=True):
+                verify(label+' worst_'+m+'_minus_E', text)
+        self.assertEqual(checked, {m for s, m in data if s == 'primary'})
+        for name, expected in {
+            'S_minus_N': ('----', '++++', '++++', '++++', '++++'),
+            'T_minus_N': ('-+-+', '+-+-', '+-+-', '+-+-', '--+-'),
+            'S_minus_H': ('-+?+', '++++', '++++', '++++', '++++'),
+            'T_minus_H': ('-+?+', '++++', '++++', '++++', '++++'),
+            'N_minus_H': ('++++',)*5, 'over80': ('++++',)*5,
+            'V_minus_N': ('++++', '----', '++++', '++++', '++++'),
+            'E_minus_N': ('++++', '++++', '----', '++++', '++++'),
+            'N_minus_C': ('----', '++++', '????', '++++', '----'),
+        }.items():
+            for level, outcomes in zip(LEVELS, expected, strict=True):
+                for (a, r), outcome in zip(CASES, outcomes, strict=True):
+                    rec = data['primary', f'a={a} r={r} sigma={level} {name}']
+                    lo, hi = float(rec['joint_lower']), float(rec['joint_upper'])
+                    self.assertEqual('+' if lo > 1.e-9 else '-' if hi < -1.e-9 else '?', outcome,
+                                     rec['metric'])
