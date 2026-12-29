@@ -1273,3 +1273,45 @@ class ReportTablesTest(unittest.TestCase):
                     self.assertAlmostEqual(float(archive[here, 'null_cost']['mean'])*float(s)**2,
                                            float(archive[other, 'null_cost']['mean'])*.03**2, places=10)
         self.assertEqual(len(checked), 176)
+
+    def test_support_limit(self):
+        import numpy as np
+        from tools.plot_support_limit import CASES, values
+        rows, archive = read_tables(245, 'support_limit.csv')
+        self.assertEqual(len(rows), 64)
+        chart = values()
+        checked = set()
+        for i, (r, s, t) in enumerate(CASES):
+            tag = f'r={r} sigma={s}'
+            label = [s, r.replace('-', '−'), '前半' if t == 'early' else '後半']
+            observed = [archive[tag+f' {b} lag={t}', m]['mean'] for b, m in
+                        [('zero', 'C'), ('zero', 'N'), ('tiny', 'N'), ('zero', 'W'), ('tiny', 'W')]]
+            self.assertEqual(rows[i], label+[f'{float(v):.6f}' for v in observed])
+            tests = [('raw_jump', 'jump', 'tiny_minus_skip'),
+                     ('tiny_minus_limit_N', 'tiny_minus_limit_C'),
+                     ('tiny_minus_limit_W', 'tiny_minus_limit_U')]
+            for b in ('weak', 'regular'):
+                for choices in ('NC FC WC', 'CX CO UC'):
+                    tests.append(tuple(b+' '+'_minus_'.join(c) for c in choices.split()))
+            for j, names in enumerate(tests, 1):
+                row = rows[j*8+i]
+                self.assertEqual(row[:3], label)
+                for key, text in zip(names, row[3:], strict=True):
+                    record = archive['primary', tag+' '+t+' '+key]
+                    checked.add(record['metric'])
+                    small = key.startswith('tiny_minus_limit_')
+                    scale = 1.e6 if small else 1.
+                    triplet = [scale*float(record[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                    match = re.findall(r'[+-]?\d+\.\d+', text.replace('−', '-'))
+                    self.assertEqual(match, [f'{x:+.6f}' for x in triplet])
+                    panels = ('jump', 'tiny_minus_limit_N', 'tiny_minus_limit_W')
+                    if key in panels:
+                        np.testing.assert_array_equal(chart[panels.index(key), i], triplet)
+                    if small:
+                        self.assertLess(max(map(abs, triplet)), 4.006)
+                    else:
+                        expected = {'weak F_minus_C': '--------', 'regular F_minus_C': '++--?+--',
+                                    'weak W_minus_C': '+---+---', 'regular W_minus_C': '++--++--'}
+                        sign = '+' if triplet[1] > 0 else '-' if triplet[2] < 0 else '?'
+                        self.assertEqual(sign, expected.get(key, '++++++++')[i])
+        self.assertEqual(len(checked), 152)

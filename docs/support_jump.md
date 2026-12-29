@@ -1,6 +1,6 @@
 # 見送りで変わる読み出し係数と、正の側から近づいた極限
 
-[研究の概要](../README.md) ・ [実験243](experiments/243.md) ・ [実験245の計画](protocols/245.md) ・ [実装](../write_support.py)
+[研究の概要](../README.md) ・ [実験243](experiments/243.md) ・ [実験245の結果](experiments/245.md) ・ [事前計画](protocols/245.md) ・ [実装](../write_support.py)
 
 ## 正の書き込み率がゼロになるとき
 
