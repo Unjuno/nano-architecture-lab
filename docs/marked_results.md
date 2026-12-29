@@ -160,6 +160,18 @@
 8,192シード。通常の出力長に揃えた平均二乗誤差です。
 [実行例](marked_recall.md) ・ [期間別の差と同時区間](variable_write.png) ・ [独立計算](../tools/verify_variable_write.py)
 
+### 選んだ方向で長さも推定する
+
+[実験226](experiments/226.md)では、実験224と同じ方向を選び、出力の長さをその方向と観測状態から求めました。
+新しい8,192シードで、書き込み率が5段階、雑音の尺度が0.03のとき、指定後1〜8件の平均二乗誤差は **0.14347から0.10435** になりました。
+方向が同じで、通常の長さに揃える場合との比較です。3種類の率の変化、2種類の雑音、2種類の読み出し時点の全12条件で改善しました。
+
+![通常の出力長、固定した2つの方向と、書き込み率で読み分ける方式との比較](projection_energy.png)
+
+同じ方法で長さを推定する場合、常に直交させる方式より低誤差と確認できたのは12条件中11条件でした。
+5段階、雑音0.03、1〜8件後の平均では差の95%同時区間がゼロを含みました。
+[使い方](marked_recall.md) ・ [逐次実装](../projected_energy.py) ・ [全履歴からの独立計算](../tools/verify_projection_energy.py)
+
 ## 出力の長さを補正する
 
 [実験207](experiments/207.md)では、同じ方向で読み出す2方式を比べました。
@@ -294,10 +306,12 @@ CompactMemory と TimedMemory は指定キーのコピーを省けます。
 |[PredictedMemory](../predicted_memory.py) の向き補正|dp|d|d + 1|289|
 |[RoutedMemory](../routed_memory.py) の方向選択|dp|d|d + 1|289|
 |[ProjectedMemory](../routed_memory.py) の直交化|dp|d|d + 1|289|
+|[ProjectedEnergyMemory](../projected_energy.py) の直交化と長さ補正|dp|選択まで d|d + 1|選択後273、最大289|
 |[CompactMemory](../predicted_memory.py) の向き・長さ補正|dp|0|d + 1|273|
 |[TimedMemory](../timed_memory.py) の向き・長さ補正|dp|0|d + 1|273|
 |[MarkedMoments](../marked_read.py) を用いる線形予測の比較実装|dp|d|d² + 2d + 1|561|
 
+ProjectedEnergyMemory は指定直後の選択が終わると、指定キーのコピーを破棄します。ProjectedMemory は出力長を求めるために指定キーを保持します。
 RoutedMemory と ProjectedMemory には、指定の次の1件を待つかどうかを表すバッチ共通の真偽値も1個必要です。
 TimedMemory は全系列で32個の参照値を共有し、バッチごとに書き込み件数と条件番号を保持します。
 いずれも単一ヘッドの合成系列での比較です。呼び出し方法とゼロ信号時の扱いは[逐次実装の例](marked_recall.md)にまとめています。

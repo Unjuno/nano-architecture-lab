@@ -18,6 +18,12 @@
 
 [指定した値を読む実験のまとめ](docs/marked_results.md) ・ [逐次実装の使い方](docs/marked_recall.md) ・ [集計と95%同時区間](timed_compare.csv) ・ [シード別の差](timed_compare_pairs.csv) ・ [独立照合](tools/verify_timed_compare.py)
 
+### 書き込み率が毎回変わるとき
+
+[実験226](docs/experiments/226.md)では、率が0.75以上のときだけ最新キーと直交する方向で読み、その方向で出力の長さも決めました。
+率を5段階で変え、雑音の尺度を0.03にすると、指定後1〜8件の平均二乗誤差は、通常の長さを使う場合の **0.14347から0.10435** に下がりました。
+同じ方法で長さを決めて常に直交させる場合との差は、この条件では未確定でした。[条件別の図](docs/projection_energy.png) ・ [実行例](examples/projected_recall.py)
+
 ### 出力の長さに設ける上限
 
 [実験207](docs/experiments/207.md)では、同じ方向で読み出しても、出力の長さをどこまで許すかで誤差が変わりました。
@@ -45,6 +51,7 @@
 |同じ長さで向きだけを修正するとどうなるか|8条件中6条件で改善した。雑音の尺度0.30、書き込み率0.5の2条件では悪化した。|[211](docs/experiments/211.md) ・ [図](docs/tilt_compare.png)|
 |長さの計算に使う分母を固定するとどうなるか|別標本で測った二乗平均平方根を使うと、8条件すべてで改善した。基準条件では0.47655から0.46460に下がった。|[212](docs/experiments/212.md) ・ [図](docs/length_exchange.png)|
 |書き込み率が変わるときも同じ方向で読むか|率が0.75以上のときだけ最新キーに直交させ、更新には元の方向を残すと、変動3系列で1〜8件後の平均誤差が下がった。|[224](docs/experiments/224.md) ・ [図](docs/variable_write.png) ・ [逐次実装](routed_memory.py)|
+|読む方向を変えた後の長さをどう決めるか|その方向からの推定で変動12条件すべてが改善。書き込み率が5段階、雑音0.03なら、指定後1〜8件の平均二乗誤差が0.14347から0.10435に下がった。|[226](docs/experiments/226.md) ・ [図](docs/projection_energy.png) ・ [逐次実装](projected_energy.py)|
 |指定直後に方向を選ぶとどうなるか|直後に完全上書きする2条件で、1件後だけ読み方を変えると改善した。変更後の方式は4条件すべてで2つの固定方式より低誤差だった。|[210](docs/experiments/210.md) ・ [213](docs/experiments/213.md) ・ [図](docs/route_timing.png)|
 |直後の読み出しで不要な項は、更新からも外すべきか|完全上書きの直後には誤差を増やした項が、その後も値の相関を使う場合には2〜7件後と8、32、128件後の平均誤差を下げた。|[220](docs/experiments/220.md) ・ [図](docs/term_retention.png)|
 |読み方を変えるのは1件後だけでよいか|直後の完全上書きに続く書き込み率が0.5なら1件後だけで十分だった。完全上書きが続くと、2〜5件後にも変更する利点があった。|[218](docs/experiments/218.md) ・ [図](docs/first_components.png)|
@@ -116,5 +123,6 @@ python tools/reproduce.py 1
 `python -m examples.compact_recall` で実験207、`python -m examples.marked_recall` で実験201の先頭128シードを試せます。
 `python -m examples.routed_recall` では実験213の読み分けを同じく128シードで試せます。
 `python -m examples.timed_recall` は冒頭の実験216の先頭128シードで向きと長さの補正を試します。
+`python -m examples.projected_recall` は実験226の先頭128シードで2方式の主状態と出力方向を照合し、長さによる誤差の違いを表示します。
 冒頭の図だけを収録表から再生成するには、Matplotlib と Noto Sans CJK JP を用意して `python tools/reproduce.py 216 --figures-only --keep fig-216` を実行します。
 各実験の末尾にコード、テスト、CSV、実行コマンドがあります。全テストの実行と個別の依存関係は[再現手順](docs/reproduce.md)にまとめています。

@@ -16,6 +16,7 @@
 |[213](experiments/213.md)|[RoutedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
 |[216](experiments/216.md)|[TimedMemory](../timed_memory.py)|64件目|補助方向と別標本の参照値から求める|
 |[224](experiments/224.md)|[ProjectedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
+|[226](experiments/226.md)|[ProjectedEnergyMemory](../projected_energy.py)|書き込み率1で1回指定|選んだ読み出し方向と観測状態から求める|
 
 ## 最小の例
 
@@ -251,6 +252,44 @@ print(out.output.round(5))
 
 [逐次実装の照合](../tools/verify_projected_memory.py)は `OPENBLAS_NUM_THREADS=1 python tools/verify_projected_memory.py`。
 [単体テスト](../test_variable_write.py)では、0.75の境界、読み飛ばし、完全上書きと部分上書きを検査している。
+
+## 最新のキーに直交させた方向で長さも決める
+
+[実験226](experiments/226.md)では、直前の例と同じ規則で方向を選び、[ProjectedEnergyMemory](../projected_energy.py) で出力長も決める。
+
+```python
+from projected_energy import ProjectedEnergyMemory
+
+memory = ProjectedEnergyMemory(batch=3, key_dim=2, value_dim=3)
+memory.step([[1., 0.]]*3, [[1., 0., 0.]]*3, alpha=.995, beta=1., mark=True)
+out = memory.step([[.8, .6]]*3, [[-.6, .8, 0.]]*3, alpha=.995,
+                  beta=[.5, .75, 1.], query=True)
+print(out.output.round(5))
+# [[0.98866 0.10589 0.     ]
+#  [1.      0.      0.     ]
+#  [1.      0.      0.     ]]
+```
+
+下2行では最新のキーに直交させた同じ方向から長さも決めるので、出力全体が一致する。
+同じ履歴と観測雑音で、今回だけ書き込み率を変えた場合の性質である。次の更新に使う状態は異なる。
+この2件の例は最初が空の状態である。過去の書き込みや雑音があるときに指定値を正確に復元できるとは限らない。
+
+指定キーのコピーは指定直後の選択までしか使わない。後は主状態と補助ベクトルと積だけを保持する。
+`query=False` で読み飛ばしても更新と選択は行う。方向かその読み出しが厳密にゼロなら `absent` を真にしてゼロを返す。
+[逐次実装による照合](../tools/verify_projected_energy.py)は `OPENBLAS_NUM_THREADS=1 python tools/verify_projected_energy.py`。
+
+### 2つの逐次実装を同じ系列で比較する
+
+`python -m examples.projected_recall` で、[比較用のコード](../examples/projected_recall.py)が実験226の先頭128シードを読み出す。
+実験224の C と226の B を書き込みごとに進める。主状態が一致し、10時点で向きが一致することを確認して、誤差を表示する。
+
+|雑音の尺度|1〜8件後の C|1〜8件後の B|差 C − B|
+|---:|---:|---:|---:|
+|0.03|0.137516|0.090728|+0.046788|
+|0.30|0.222204|0.203408|+0.018796|
+
+ここで使う128シードは動作確認用である。たとえば雑音0.03で128件後の C − B はこの例では −0.012180、全8,192シードでは約 +0.000962 だった。
+各時点の差は記述用であり、比較の判定には[実験226の時点集合と同時区間](experiments/226.md)を使う。
 
 ## 用途と範囲
 

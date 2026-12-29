@@ -488,3 +488,60 @@ class ReportTablesTest(unittest.TestCase):
                     label+' p4_minus_p1024')
         self.assertEqual(len(seen), 92)
         self.assertEqual(values().shape, (2, 2, 6, 3))
+
+    def test_projection_energy(self):
+        from tools.plot_projection_energy import LAWS, LEVELS, WINDOWS, values
+        _, archive = read_tables(226, 'projection_energy.csv')
+        note = (ROOT / 'docs' / 'experiments' / '226.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if re.match(r'^\|(binary|five|alternate|weak|full|直後|中期|後期)\|', s)]
+        self.assertEqual(len(rows), 74)
+        seen = set()
+
+        def check(cells, prefix, fields):
+            for cell, method in zip(cells, fields, strict=True):
+                key = prefix+' '+method
+                r = archive['primary', key]
+                self.check_interval(cell, {k: 1000*float(r[k]) for k in ('mean', 'joint_lower', 'joint_upper')})
+                seen.add(key)
+
+        for i, (law, s, w) in enumerate((law, s, w) for law in [*LAWS, 'weak', 'full']
+                                        for s in LEVELS for w in WINDOWS):
+            label = f'{law} sigma={s} {w}'
+            expected = [law, s, WINDOWS[w]]
+            if law in LAWS:
+                first, second, third = rows[i:36:12]
+                for row in (first, second, third):
+                    self.assertEqual(row[:3], expected)
+                self.assertEqual(first[3:], [f"{float(archive[label, k]['mean']):.6f}" for k in 'CTPBAL'])
+                check(second[3:], label, ('C_minus_B', 'T_minus_B', 'P_minus_B'))
+                check(third[3:], label, ('A_minus_B', 'L_minus_B'))
+            else:
+                row = rows[24+i]
+                self.assertEqual(row[:3], expected)
+                check(row[3:], label, ('T_minus_P', 'C_minus_B'))
+        for i, level in enumerate(LEVELS):
+            for j, (part, title) in enumerate([('first', '直後'), ('middle', '中期'), ('late', '後期')]):
+                for k, rate in enumerate(('0.50', '0.75', '0.90', '0.99', '1.00')):
+                    row = rows[44+15*i+5*j+k]
+                    self.assertEqual(row[:2], [title, rate])
+                    check(row[2:], f'intervene sigma={level} {part} b={rate}', ('T_minus_P', 'angle', 'length'))
+        self.assertEqual(len(seen), 166)
+        effects = values()
+        self.assertEqual(effects.shape, (3, 12, 3))
+        self.assertEqual((effects[..., 1] > 0.).sum(1).tolist(), [12, 12, 11])
+
+    def test_projected_recall_example(self):
+        import csv
+        from examples.projected_recall import run, TEST
+        import numpy as np
+        sample = run(TEST[:8])
+        with (ROOT/'projection_energy_pairs.csv').open() as stream:
+            reader = csv.DictReader(stream)
+            rows = [next(reader) for _ in range(len(sample))]
+        self.assertEqual([int(row['seed']) for row in rows], list(TEST[:8]))
+        for i, sigma in enumerate(('0.03', '0.30')):
+            for window, times in [('dense', list(range(8))), ('sparse', [0, 7, 8, 9])]:
+                expected = [float(row[f'five sigma={sigma} {window} C_minus_B']) for row in rows]
+                actual = sample[:, i][:, times].mean(1)
+                np.testing.assert_allclose(actual[:, 0]-actual[:, 1], expected, rtol=0., atol=1e-13)
