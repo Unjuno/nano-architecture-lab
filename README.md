@@ -84,6 +84,10 @@
 指定時に分布を固定した場合と比べ、全4条件で[過去190件の平均誤差は下がり、最初の63件の平均誤差は上がりました](docs/guarded_sequence.png)。
 [状態のずれの上限](docs/history_stability.md) ・ [逐次更新の例](examples/guarded_history.py)
 
+**書き込み方向の直交成分**　[実験233](docs/experiments/233.md)では、主状態でキーの分布を代用するときの書き込みを制限しました。
+直交成分をそのまま使う、一部残す、すべて除くという3方式の順位は、[1件後と128件後で逆転しました](docs/turn_limit.png)。
+[状態が増え続ける3次元の例と上限](docs/limited_turn.md) ・ [実行例](examples/amplifying_keys.py)
+
 **キーの集計に使う記憶量**　[実験234](docs/experiments/234.md)では、16次元のキーを1、2、4、8列に圧縮しました。
 一様な重みと比べた全行列の改善の8割を超えたのは、4列なら2条件、8列なら4条件すべてでした。
 [改善の比較](docs/history_rank.png) ・ [記憶量と誤差の式](docs/sketched_keys.md)

@@ -1010,3 +1010,42 @@ class ReportTablesTest(unittest.TestCase):
         sketch, error = run()
         self.assertEqual(sketch.factor.size, 12)
         self.assertLess(error, 1.e-12)
+
+    def test_turn_limit(self):
+        from examples.amplifying_keys import run
+        from tools.plot_turn_limit import CELLS, values
+        from tools.verify_turn_limit import scalar_path
+        entries, archive = read_tables(233, 'turn_limit.csv')
+        self.assertEqual(len(entries), 28)
+        fields = ['lag=1 joint', 'lag=128 joint', 'lag=128 new', 'lag=128 old',
+                  'lag=128 pre', 'lag=128 size']
+        seen, counts = set(), {m: [0]*4 for m in 'MRIT'}
+        for i, (a, r) in enumerate(CELLS):
+            tag = f'a={a} r={r}'
+            for row in entries[i::4]:
+                self.assertEqual(row[:2], [a, r.replace('-', '−')])
+            self.assertEqual(entries[i][2:], [
+                f"{float(archive[tag+' lag=128 '+m, 'joint']['mean']):.6f}" for m in 'MLRIT'])
+            for j, field in enumerate(fields):
+                for text, m in zip(entries[4*(j+1)+i][2:], 'MRIT', strict=True):
+                    key = f'{tag} {field} {m}_minus_L'
+                    record = archive['primary', key]
+                    self.check_interval(text, record)
+                    self.assertGreater(float(record['joint_lower'])*float(record['joint_upper']), 0.)
+                    if j >= 2:
+                        ref = archive['primary', f'{tag} lag=128 joint {m}_minus_L']
+                        count = float(record['mean'])*float(ref['mean']) > 0.
+                        counts[m][j-2] += int(count)
+                    seen.add(key)
+        self.assertEqual(len(seen), 96)
+        note = (ROOT/'docs'/'experiments'/'233.md').read_text()
+        for m, results in counts.items():
+            self.assertIn('|'+m+'|'+'|'.join(map(str, results))+'|', note)
+        data = values()
+        self.assertTrue((data[0, 0, :, 2] < 0.).all())
+        self.assertTrue((data[0, 1, :, 1] > 0.).all())
+        self.assertTrue((data[1, 0, :, 1] > 0.).all())
+        self.assertTrue((data[1, 1, :, 2] < 0.).all())
+        final = run()[-1]
+        self.assertAlmostEqual(final[1]/scalar_path(128)[-1], 1., 10)
+        self.assertEqual([f'{v:.3f}' for v in final[2:4]], ['2.128', '1.870'])

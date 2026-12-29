@@ -1,6 +1,6 @@
 # 書き込み方向の長さを抑えても状態が増え続ける例と、その防ぎ方
 
-[研究の概要](../README.md) ・ [1件の最適化](guarded_write.md) ・ [過去のキーを使う場合の上限](history_stability.md) ・ [実験233の計画](protocols/233.md) ・ [実行例](../examples/amplifying_keys.py)
+[研究の概要](../README.md) ・ [1件の最適化](guarded_write.md) ・ [過去のキーを使う場合の上限](history_stability.md) ・ [実験233の結果](experiments/233.md) ・ [事前計画](protocols/233.md) ・ [実行例](../examples/amplifying_keys.py)
 
 ## どの量に上限があるか
 
@@ -95,4 +95,4 @@ S を F = PS と b = Sᵀm に分ければ F′ = α(I − zkᵀ)F + z(v − α(
 
 [別計算](../tools/verify_turn_limit.py)では、回転する基底を消去し、2行の連立方程式から長さだけを十進64桁で更新する。
 [テスト](../test_turn_limit.py)はその値を128件すべてで照合し、一般の状態に対しても特異値分解で上限を検査する。
-[確率系列での独立評価](protocols/233.md)では、新しい値だけでなく、指定前と指定後に書いた過去の値も採点する。
+[確率系列での独立評価](experiments/233.md)では、新しい値だけでなく、指定前と指定後に書いた過去の値も採点する。
