@@ -89,7 +89,7 @@ def resolve(keys, mapping, baseline, corr, estimates):
             y = gate(raw, w, r)
             t = (weight*center+y*(1.-b)+y*y*(a-b))/((g+w)*(weight+y*y))
             options = [choice(w, r), (t, y, 1./(g+w)), middle]
-            for j in range(3):
+            for j in range(estimates.shape[2]):
                 stored, read = (total*estimates[:, i, j]).T
                 options.append(choice(np.maximum(0., stored), read))
             response, output, inv = (np.stack(x, 1) for x in zip(*options, strict=True))
