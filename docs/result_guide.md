@@ -1,6 +1,6 @@
 # 実験結果を検索する
 
-[研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再現方法](reproduce.md) ・ [評価シードの範囲](seed_audit.md)
+[研究の概要](../README.md) ・ [5つの問いと結果](findings.md) ・ [実験一覧](experiments/README.md) ・ [再現方法](reproduce.md) ・ [評価シードの範囲](seed_audit.md)
 
 [results.html](results.html) を GitHub の「Download raw file」で保存し、ブラウザで開いてください。
 このファイルだけで、実験129以降の公開済みの区間を検索し、選んだ比較をCSVで保存できます。

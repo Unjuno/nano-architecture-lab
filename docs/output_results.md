@@ -1,6 +1,6 @@
 # 出力の混合比を変えるとき、何を手がかりにするか
 
-[研究の概要](../README.md) ・ [全実験](experiments/README.md) ・ [同じ比較を繰り返した5組](replications.md) ・ [評価標本](seed_audit.md)
+[研究の概要](../README.md) ・ [5つの問いと結果](findings.md) ・ [全実験](experiments/README.md) ・ [同じ比較を繰り返した5組](replications.md) ・ [評価標本](seed_audit.md)
 
 **ゲートの強弱を使うと、傾きだけで比率を決める場合より出力誤差が小さくなった。**
 一方で、キーの変化方向まで揃えると、ゲートに追加の判別力があるかは未確定だった。

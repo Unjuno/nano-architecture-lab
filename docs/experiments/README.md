@@ -1,6 +1,6 @@
 # Gated DeltaNet 実験一覧
 
-[研究の概要](../../README.md) ・ [結果を検索](../result_guide.md) ・ [指定した値の読み出し](../marked_results.md) ・ [再現環境と全コマンド](../reproduce.md)
+[研究の概要](../../README.md) ・ [5つの問いと結果](../findings.md) ・ [結果を検索](../result_guide.md) ・ [指定した値の読み出し](../marked_results.md) ・ [再現環境と全コマンド](../reproduce.md)
 
 各ページ末尾から実装、テスト、出力表を開けます。番号は実験順です。
 

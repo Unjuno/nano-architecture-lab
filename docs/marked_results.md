@@ -1,6 +1,6 @@
 # 指定した1件をいつ、どの向きと長さで読み出すか
 
-[研究の概要](../README.md) ・ [逐次実装の使い方](marked_recall.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
+[研究の概要](../README.md) ・ [5つの問いと結果](findings.md) ・ [逐次実装の使い方](marked_recall.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
 
 64件目の単位値を指定し、その後も書き込みを続けます。基準条件では1、8、32、128件後に、各時点で同じ主状態を複数の方式で読み出します。
 指定した値と出力の二乗距離が小さいほど良い結果です。ゼロを出力したときの誤差は1です。
