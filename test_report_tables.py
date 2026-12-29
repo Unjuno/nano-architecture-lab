@@ -1702,3 +1702,65 @@ class ReportTablesTest(unittest.TestCase):
                                 'retain': '????', 'gap': '----'}
                     self.assertEqual('+' if lo > 0 else '-' if hi < 0 else '?', expected[pair][j])
         self.assertEqual(checked, {m for s, m in archive if s == 'primary'})
+
+    def test_signed_calibration(self):
+        from tools.plot_signed_calibration import CASES, values
+        rows, data = read_tables(252, 'signed_calibration.csv')
+        self.assertEqual(len(rows), 52)
+        self.assertEqual(len(data), 332)
+        label = lambda a, r, s: f'a={a} r={r} sigma={s}'
+
+        def interval(cell, metric):
+            rec = data['primary', metric]
+            numbers = [1000.*float(rec[f]) for f in ('mean', 'joint_lower', 'joint_upper')]
+            expected = '{:+.6f} [{:+.6f}, {:+.6f}]'.format(*numbers).replace('-', '−')
+            self.assertEqual(cell, expected)
+
+        chart = values()
+        self.assertEqual(chart.shape, (5, 8, 3))
+        for i, case in enumerate(CASES):
+            tag = label(*case)
+            for j, name in enumerate(('T_minus_D', 'H_minus_T', 'T_minus_B', 'T_minus_M', 'T_minus_P')):
+                record = data['primary', tag+' '+name]
+                x, lo, hi = [1000.*float(record[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                self.assertEqual(chart[j, i].tolist(), [-x, -hi, -lo] if j == 1 else [x, lo, hi])
+            for j, modes in enumerate(('JTDHB', 'AMPE')):
+                line = rows[8*j+i]
+                self.assertEqual(line[:3], [k.replace('-', '−') for k in case])
+                self.assertEqual(line[3:], [format(float(data[tag+' '+m, 'loss']['mean']), '.6f')
+                                            for m in modes])
+            blocks = (('T_minus_D', 'H_minus_T', 'H_minus_B'),
+                      ('T_minus_B', 'over80', 'B_minus_D'),
+                      ('H_minus_A', 'A_minus_B', 'H_minus_M'),
+                      ('M_minus_P', 'T_minus_M', 'T_minus_P'))
+            for j, names in enumerate(blocks):
+                line = rows[(j+2)*8+i]
+                self.assertEqual(line[:3], [k.replace('-', '−') for k in case])
+                for cell, name in zip(line[3:], names, strict=True):
+                    interval(cell, tag+' '+name)
+        for (a, r, _), line in zip(CASES[::2], rows[-4:], strict=True):
+            self.assertEqual(line[:2], [a, r.replace('-', '−')])
+            interval(line[2], f'a={a} r={r} low_E_minus_D')
+            interval(line[3], f'a={a} r={r} high_H_minus_E')
+        text = (ROOT/'docs'/'experiments'/'252.md').read_text()
+        for m in 'DHBAMP':
+            stats = [format(float(data[m, k]['mean']), '.8f') for k in ('estimate_ratio', 'ratio_mse')]
+            self.assertIn('|'+m+'|'+'|'.join(stats)+'|', text)
+        for m in 'JTDHBAMPE':
+            tag = 'a=0.93 r=+0.6 sigma=1.00 '+m
+            fields = [format(float(data[tag, k]['mean']), '.6f') for k in ('loss', 'gate', 'response')]
+            self.assertIn('|'+m+'|'+'|'.join(fields)+'|', text)
+
+        for metric in ('T_minus_D', 'H_minus_T', 'H_minus_B', 'H_minus_A', 'A_minus_B',
+                       'T_minus_B', 'B_minus_D', 'H_minus_M', 'M_minus_P', 'T_minus_P',
+                       'T_minus_M', 'over80'):
+            for case in CASES:
+                rec = data['primary', label(*case)+' '+metric]
+                if metric == 'T_minus_M' and case[1] == '+0.6':
+                    self.assertLess(float(rec['joint_upper']), -1.e-9)
+                else:
+                    self.assertGreater(float(rec['joint_lower']), 1.e-9)
+        for a, r, _ in CASES[::2]:
+            for metric in ('low_E_minus_D', 'high_H_minus_E'):
+                rec = data['primary', f'a={a} r={r} '+metric]
+                self.assertGreater(float(rec['joint_lower']), 1.e-9)

@@ -1,6 +1,6 @@
 # 同じ状態を2回読むとき、何の雑音が測れるか
 
-[実験252の計画](protocols/252.md) ・ [分散とゲート選択の関係](noise_choice.md) ・ [実装](../signed_probes.py) ・ [数値例](../examples/contrast_floor.py)
+[実験252の結果](experiments/252.md) ・ [事前計画](protocols/252.md) ・ [分散とゲート選択の関係](noise_choice.md) ・ [実装](../signed_probes.py) ・ [数値例](../examples/contrast_floor.py)
 
 同じ行を2回読むと、差を取って未知の信号を消せる。差から推定できるのは**2回の間で変わった成分の強さ**である。
 2回目に問い合わせる方向を反転すると、共通の雑音のうち、読み出した**後**に加わった分を測れる。

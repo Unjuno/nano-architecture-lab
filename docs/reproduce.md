@@ -457,6 +457,7 @@ OPENBLAS_NUM_THREADS=1 python compression_time.py compression_time_pairs.csv > c
 OPENBLAS_NUM_THREADS=1 python pair_rounding.py pair_rounding_pairs.csv > pair_rounding.csv
 OPENBLAS_NUM_THREADS=1 python joint_terminal.py joint_terminal_pairs.csv > joint_terminal.csv
 OPENBLAS_NUM_THREADS=1 python noise_regret.py noise_regret_pairs.csv > noise_regret.csv
+OPENBLAS_NUM_THREADS=1 python signed_calibration.py signed_calibration_pairs.csv > signed_calibration.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
