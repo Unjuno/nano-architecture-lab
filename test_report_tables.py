@@ -713,3 +713,43 @@ class ReportTablesTest(unittest.TestCase):
         data = values()
         self.assertEqual((data[..., 1] > 0).sum(1).tolist(), [4, 8, 8])
         self.assertEqual((data[..., 2] < 0).sum(1).tolist(), [4, 0, 0])
+
+    def test_alignment_parts(self):
+        from tools.plot_alignment_parts import CELLS, values
+        _, archive = read_tables(222, 'alignment_parts.csv')
+        note = (ROOT/'docs'/'experiments'/'222.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 72)
+        seen = set()
+
+        def check(entries, tag, keys):
+            for text, k in zip(entries, keys, strict=True):
+                name = tag+' '+k
+                record = archive['primary', name]
+                self.check_interval(text, {j: 1000*float(record[j]) for j in
+                                           ('mean', 'joint_lower', 'joint_upper')})
+                seen.add(name)
+
+        fields = ('R_minus_K', 'angle', 'size')
+        for i, (b, p, m) in enumerate(CELLS):
+            tag = f'beta={b} p={p} {m}'
+            for start in (0, 16, 32, 48):
+                self.assertEqual(rows[start+i][:3], [b, p, m])
+            levels = [f"{float(archive[tag+' lag=all', k]['mean']):.6f}" for k in 'RDLK']
+            self.assertEqual(rows[i][3:], levels)
+            check(rows[16+i][3:], tag, fields)
+            for start, arm in [(32, 'D'), (48, 'L')]:
+                check(rows[start+i][3:], tag, ('R_minus_'+arm, 'K_minus_'+arm))
+            if m == 'E':
+                shift = rows[64+i//2]
+                self.assertEqual(shift[:3], [b, p, 'Z − E'])
+                check(shift[3:], f'beta={b} p={p} Z_minus_E', fields)
+        self.assertEqual(len(seen), 136)
+        data = values()
+        self.assertEqual(data.shape, (3, 16, 3))
+        self.assertEqual((data[0, :, 1] > 0.).sum(), 7)
+        self.assertEqual((data[0, :, 2] < 0.).sum(), 9)
+        sign = (data[1:, :, 1] > 0.).astype(int)-(data[1:, :, 2] < 0.).astype(int)
+        self.assertEqual((sign.sum(0) == 2).sum(), 5)
+        self.assertEqual((sign.sum(0) == -2).sum(), 2)
+        self.assertEqual((sign.prod(0) < 0).sum(), 5)

@@ -381,6 +381,7 @@ OPENBLAS_NUM_THREADS=1 python first_components.py first_components_pairs.csv > f
 OPENBLAS_NUM_THREADS=1 python pooled_compare.py pooled_compare_pairs.csv < length_reference.csv > pooled_compare.csv
 OPENBLAS_NUM_THREADS=1 python term_retention.py term_retention_pairs.csv > term_retention.csv
 OPENBLAS_NUM_THREADS=1 python first_correlation.py first_correlation_pairs.csv > first_correlation.csv
+OPENBLAS_NUM_THREADS=1 python alignment_parts.py alignment_parts_pairs.csv > alignment_parts.csv
 OPENBLAS_NUM_THREADS=1 python weak_alignment.py weak_alignment_pairs.csv weak_alignment_limits.csv > weak_alignment.csv
 OPENBLAS_NUM_THREADS=1 python variable_write.py variable_write_pairs.csv > variable_write.csv
 OPENBLAS_NUM_THREADS=1 python projection_energy.py projection_energy_pairs.csv > projection_energy.csv
