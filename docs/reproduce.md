@@ -404,6 +404,7 @@ OPENBLAS_NUM_THREADS=1 python first_correlation.py first_correlation_pairs.csv >
 OPENBLAS_NUM_THREADS=1 python alignment_parts.py alignment_parts_pairs.csv > alignment_parts.csv
 OPENBLAS_NUM_THREADS=1 python weak_alignment.py weak_alignment_pairs.csv weak_alignment_limits.csv > weak_alignment.csv
 OPENBLAS_NUM_THREADS=1 python variable_write.py variable_write_pairs.csv > variable_write.csv
+OPENBLAS_NUM_THREADS=1 python probe_compare.py probe_compare_pairs.csv > probe_compare.csv
 OPENBLAS_NUM_THREADS=1 python projection_energy.py projection_energy_pairs.csv > projection_energy.csv
 OPENBLAS_NUM_THREADS=1 python row_turn.py row_turn_pairs.csv > row_turn.csv
 OPENBLAS_NUM_THREADS=1 python dual_read.py dual_read_pairs.csv dual_read_checks.csv > dual_read.csv

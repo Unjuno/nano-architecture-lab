@@ -11,6 +11,38 @@ from trace_read import dot, read
 
 
 class ProbeCompareTest(unittest.TestCase):
+    def test_full_writes_transport_the_difference_at_the_mark(self):
+        from single_trace import SingleTrace
+        rng = np.random.default_rng(2251)
+        n = 7
+        k = unit(rng.normal(size=(n, 8)))
+        values = unit(rng.normal(size=(n, 13)))
+        state = np.zeros((n, 8, 13))
+        left, right = SingleTrace(n, 8), SingleTrace(n, 8)
+        for i in range(15):
+            v = unit(rng.normal(size=(n, 13)))
+            if i:
+                estimates = [estimate(state, probe.code, v) for probe in pair]
+            else:
+                estimates = [0., 0.]
+            if i > 5:
+                for r in estimates:
+                    np.testing.assert_allclose(r, np.sum(values*v, 1), atol=1.e-13, rtol=0.)
+            values = v
+            k = unit(rng.normal(size=k.shape))
+            rate = .5 if i < 5 else 1.
+            for trace, corr in zip((left, right), estimates, strict=True):
+                trace.push(k, corr=corr, alpha=.995, beta=rate, mark=i == 5)
+            state = write_with_prediction(state, k, v, alpha=.995, beta=rate)[0]
+            pair = probes(state, k, v)
+            if i == 5:
+                difference = left.direction-right.direction
+                self.assertGreater(np.linalg.norm(difference), 1.e-4)
+            if i > 5:
+                difference = .995*(difference-k*np.sum(k*difference, 1, keepdims=True))
+                np.testing.assert_allclose(left.direction-right.direction, difference,
+                                           atol=1.e-13, rtol=0.)
+
     def test_projection_in_value_space_and_angular_ordering(self):
         rng = np.random.default_rng(225)
         for d, p in [(2, 4), (4, 16), (16, 4), (16, 256)]:

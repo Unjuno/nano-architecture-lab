@@ -1,6 +1,6 @@
 # 直前のキーで読むと、なぜ相関の推定誤差を抑えられるか
 
-[研究の概要](../README.md) ・ [直交に近い場合の限界](experiments/223.md) ・ [実験225の計画](protocols/225.md) ・ [実装](../previous_probe.py) ・ [検算](../test_probe_compare.py)
+[研究の概要](../README.md) ・ [直交に近い場合の限界](experiments/223.md) ・ [実験225の結果](experiments/225.md) ・ [事前計画](protocols/225.md) ・ [実装](../previous_probe.py) ・ [検算](../test_probe_compare.py)
 
 ## 結論
 

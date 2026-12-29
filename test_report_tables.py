@@ -832,3 +832,45 @@ class ReportTablesTest(unittest.TestCase):
         self.assertEqual(code.shape, (1, 4))
         self.assertEqual(output.shape, (1, 12))
         self.assertTrue((output == memory.read(observed).output).all())
+
+    def test_probe_compare(self):
+        from examples.previous_key import read_pair
+        from tools.plot_probe_compare import CELLS, values
+        rows, archive = read_tables(225, 'probe_compare.csv')
+        note = (ROOT/'docs'/'experiments'/'225.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if re.match(r'^\|[01]\.\d\|', s)]
+        self.assertEqual(len(rows), 72)
+        seen = set()
+        grid = [
+            ('M_R_minus_L', 'M_K_minus_L', 'M_K_minus_G'),
+            ('M_L_minus_G', 'Q_L_minus_G'),
+            ('raw_L_minus_risk', 'raw_G_minus_risk'),
+            ('E_R_minus_L', 'E_K_minus_L', 'E_L_minus_G'),
+            ('Z_R_minus_L', 'Z_K_minus_L', 'Z_L_minus_G'),
+            ('E_G_minus_H', 'Z_G_minus_H')]
+        for i, (b, p) in enumerate(CELLS):
+            tag = f'beta={b} p={p}'
+            for start in range(0, 72, 8):
+                self.assertEqual(rows[start+i][:2], [b, p])
+            for j, name in enumerate('MEZ'):
+                fields = 'RKLG' if name == 'M' else 'RKLGH'
+                group = tag+(' writes' if name == 'M' else ' lag=all')
+                self.assertEqual(rows[8*j+i][2:],
+                                 [f"{float(archive[group, name+'_'+k]['mean']):.6f}" for k in fields])
+            for j, keys in enumerate(grid):
+                for label, k in zip(rows[24+8*j+i][2:], keys, strict=True):
+                    name = tag+' '+k
+                    record = archive['primary', name]
+                    self.check_interval(label, {f: 1000*float(record[f]) for f in
+                                                ('mean', 'joint_lower', 'joint_upper')})
+                    seen.add(name)
+        self.assertEqual(len(seen), 120)
+        first, refined = read_pair(.5)
+        self.assertAlmostEqual(first, .533892, places=6)
+        self.assertAlmostEqual(refined, .6)
+        for value in read_pair(1.):
+            self.assertAlmostEqual(value, .6)
+        data = values()
+        self.assertEqual(data.shape, (3, 8, 3))
+        self.assertEqual((data[:, :, 1] > 0.).sum(1).tolist(), [8, 3, 4])
+        self.assertEqual((data[:, :, 2] < 0.).sum(1).tolist(), [0, 4, 4])
