@@ -16,6 +16,9 @@
 全時点で向きを修正する方法と比べると、改善が確認できたのは6条件です。
 [32個の参照値](length_reference.csv)と、書き込み率、保持率、雑音の尺度、指定後の件数が既知という条件での結果です。
 
+[独立追試219](docs/experiments/219.md)では、同じ相関の系列で4条件を再評価し、すべてで改善を確認しました。
+**系列の相関が変わると、同じ参照値では悪化する場合があります。** 相関が一定の系列では、同時刻の16系列から分母を求めたほうが4条件すべてで低誤差でした。[条件別の図](docs/pooled_compare.png)
+
 [指定した値を読む実験のまとめ](docs/marked_results.md) ・ [逐次実装の使い方](docs/marked_recall.md) ・ [集計と95%同時区間](timed_compare.csv) ・ [シード別の差](timed_compare_pairs.csv) ・ [独立照合](tools/verify_timed_compare.py)
 
 ### 書き込み率が毎回変わるとき

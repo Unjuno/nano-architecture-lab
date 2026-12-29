@@ -378,6 +378,7 @@ OPENBLAS_NUM_THREADS=1 python value_dimension.py value_dimension_pairs.csv > val
 OPENBLAS_NUM_THREADS=1 python alignment_gain.py alignment_gain_pairs.csv > alignment_gain.csv
 OPENBLAS_NUM_THREADS=1 python timed_compare.py length_exchange.csv timed_compare_pairs.csv < length_reference.csv > timed_compare.csv
 OPENBLAS_NUM_THREADS=1 python first_components.py first_components_pairs.csv > first_components.csv
+OPENBLAS_NUM_THREADS=1 python pooled_compare.py pooled_compare_pairs.csv < length_reference.csv > pooled_compare.csv
 OPENBLAS_NUM_THREADS=1 python term_retention.py term_retention_pairs.csv > term_retention.csv
 OPENBLAS_NUM_THREADS=1 python first_correlation.py first_correlation_pairs.csv > first_correlation.csv
 OPENBLAS_NUM_THREADS=1 python weak_alignment.py weak_alignment_pairs.csv weak_alignment_limits.csv > weak_alignment.csv

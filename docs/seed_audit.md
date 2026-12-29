@@ -2,13 +2,13 @@
 
 [研究の概要](../README.md) ・ [実験一覧](experiments/README.md) ・ [再現手順](reproduce.md)
 
-結果を収録した **95件の実験**で、新規評価用のシード計 **819,200個**に範囲の重複はありませんでした。
+結果を収録した **96件の実験**で、新規評価用のシード計 **851,968個**に範囲の重複はありませんでした。
 別に定義した調整・参照用の計9,216個も含めて照合しました。事前計画のみの実験は集計に含めていません。
 
 ## 何を確認したか
 
 1. 各実験の最初の実行ファイルから、評価用の `TEST` と新たに定義した調整・参照用の範囲を読みました。表示は両端を含みます。
-2. 実験161以降の比較表63個、合計371,976行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
+2. 実験161以降の比較表64個、合計373,000行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。
 3. 実験161〜196と208は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。
 4. 全シードを使う比較表では欠落も検査しました。実験219は32系列を1ブロックとし、先頭シードが32ずつ進むことと全ブロックの個数を検査します。
 
@@ -123,6 +123,7 @@
 |[215](experiments/215.md)|923000〜931191|8,192|[8,192](../alignment_gain_pairs.csv)|[alignment_gain.py](../alignment_gain.py)|
 |[216](experiments/216.md)|931500〜947883|16,384|[16,384](../timed_compare_pairs.csv)|[timed_compare.py](../timed_compare.py)|
 |[218](experiments/218.md)|952600〜968983|16,384|[16,384](../first_components_pairs.csv)|[first_components.py](../first_components.py)|
+|[219](experiments/219.md)|969300〜1002067|32,768|[1,024](../pooled_compare_pairs.csv)|[pooled_compare.py](../pooled_compare.py)|
 |[220](experiments/220.md)|1002500〜1035267|32,768|[32,768](../term_retention_pairs.csv)|[term_retention.py](../term_retention.py)|
 |[221](experiments/221.md)|1035600〜1051983|16,384|[16,384](../first_correlation_pairs.csv)|[first_correlation.py](../first_correlation.py)|
 |[223](experiments/223.md)|1060800〜1068991|8,192|[8,192](../weak_alignment_pairs.csv)|[weak_alignment.py](../weak_alignment.py)|

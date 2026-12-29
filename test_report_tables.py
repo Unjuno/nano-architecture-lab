@@ -599,3 +599,42 @@ class ReportTablesTest(unittest.TestCase):
             intervals(row[2:], [f'high={h} {name} {k}_minus_half' for k in ('fraction', 'repeat')])
         self.assertEqual(len(seen), 160)
         self.assertEqual((values()[..., 2] < 0).sum(1).tolist(), [7, 8, 3])
+
+    def test_pooled_compare(self):
+        _, archive = read_tables(219, 'pooled_compare.csv')
+        note = (ROOT / 'docs' / 'experiments' / '219.md').read_text()
+        entries = [s.strip('|').split('|') for s in note.splitlines()
+                   if re.match(r'^\|(pulse|edge|smooth)\|', s)]
+        from tools.plot_pooled_compare import CONDITIONS, values
+        self.assertEqual(len(entries), 80)
+        seen = set()
+
+        def compare(text, name):
+            item = archive['primary', name]
+            self.assertEqual(item['seeds'], '1024')
+            row = {k: 1000*float(item[k]) for k in ('mean', 'joint_lower', 'joint_upper')}
+            self.check_interval(text, row)
+            seen.add(name)
+
+        for i, cell in enumerate(CONDITIONS):
+            law, b, s = cell
+            name = f'{law} beta={b} sigma={s}'
+
+            def mean(k, lag='all'):
+                return float(archive[f'{name} lag={lag}', k]['mean'])
+
+            for start in (0, 12, 24, 36, 48, 68):
+                self.assertEqual(entries[start+i][:3], list(cell))
+            self.assertEqual(entries[i][3:], [f'{mean(k):.6f}' for k in ('E', 'S', 'Q', 'B16')])
+            for start, cols in [(12, 'E_minus_Q S_minus_Q'), (24, 'S_minus_B16 Q_minus_B16'),
+                                (36, 'B4_minus_B16 L15_minus_B16 X16_minus_B16'),
+                                (48, 'A16_minus_B16')]:
+                for text, k in zip(entries[start+i][3:], cols.split(), strict=True):
+                    compare(text, name+' '+k)
+            if i >= 4:
+                self.assertEqual(entries[56+i][:3], list(cell))
+                compare(entries[56+i][3], name+' shift')
+            by_time = [1000*(mean('Q', j)-mean('B16', j)) for j in (1, 8, 32, 128)]
+            self.assertEqual(entries[68+i][3:], [f'{x:+.4f}'.replace('-', '−') for x in by_time])
+        self.assertEqual(len(seen), 104)
+        self.assertEqual(values().shape, (3, 12, 3))
