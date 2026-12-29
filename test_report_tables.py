@@ -638,3 +638,49 @@ class ReportTablesTest(unittest.TestCase):
             self.assertEqual(entries[68+i][3:], [f'{x:+.4f}'.replace('-', '−') for x in by_time])
         self.assertEqual(len(seen), 104)
         self.assertEqual(values().shape, (3, 12, 3))
+
+    def test_blend_energy(self):
+        from tools.plot_blend_energy import LAWS, LEVELS, values
+        from tools.plot_blend_reference import values as calibration
+        _, archive = read_tables(230, 'blend_energy.csv')
+        note = (ROOT/'docs'/'experiments'/'230.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines()
+                if re.match(r'^\|(?:five|(?:coin|below|above)(?:75|100))\|', s)]
+        self.assertEqual(len(rows), 112)
+        seen = set()
+        times = [('all', '10時点'), ('sparse', '4時点')]
+        cells = [(law, s, w, title) for w, title in times for law in LAWS for s in LEVELS]
+        for i, (law, s, w, title) in enumerate(cells):
+            tag = f'{law} sigma={s} {w}'
+            for row in rows[i::28]:
+                self.assertEqual(row[:3], [law, s, title])
+            self.assertEqual(rows[i][3:], [f"{float(archive[tag, k]['mean']):.6f}" for k in 'TPBFGHI'])
+            for offset, fields in [(28, ['BH', 'BG', 'GH']), (56, ['TH', 'PH', 'FH']), (84, ['IH'])]:
+                for text, (left, right) in zip(rows[i+offset][3:], fields, strict=True):
+                    key = f'{tag} {left}_minus_{right}'
+                    record = archive['primary', key]
+                    self.check_interval(text, {k: 1000*float(record[k]) for k in
+                                               ('mean', 'joint_lower', 'joint_upper')})
+                    seen.add(key)
+        self.assertEqual(len(seen), 196)
+        self.assertEqual((values()[..., 1] > 0).sum(1).tolist(), [14, 13, 14])
+        weights, close = calibration()
+        self.assertEqual(weights.shape, (2, 5, 11))
+        self.assertEqual(close.sum(), 4)
+        self.assertTrue(close[:, -1, 8:10].all())
+
+    def test_blended_recall_example(self):
+        import numpy as np
+        from examples.blended_recall import TEST, run, load
+        with (ROOT/'blend_energy_pairs.csv').open() as stream:
+            reader = csv.DictReader(stream)
+            rows = [next(reader) for _ in range(8)]
+        sample = run(TEST[:8], load(ROOT/'blend_reference.csv'))
+        self.assertEqual([int(row['seed']) for row in rows], list(TEST[:8]))
+        for j, sigma in enumerate(('0.03', '0.30')):
+            for period, times in [('all', list(range(10))), ('sparse', [0, 7, 8, 9])]:
+                x = sample[:, j][:, times].mean(1)
+                for i, k in [(0, 1), (0, 2), (1, 2)]:
+                    tag = f"five sigma={sigma} {period} {'BGH'[i]}_minus_{'BGH'[k]}"
+                    expected = [float(row[tag]) for row in rows]
+                    np.testing.assert_allclose(x[:, i]-x[:, k], expected, atol=1e-13, rtol=0.)

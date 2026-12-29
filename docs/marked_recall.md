@@ -17,6 +17,7 @@
 |[216](experiments/216.md)|[TimedMemory](../timed_memory.py)|64件目|補助方向と別標本の参照値から求める|
 |[224](experiments/224.md)|[ProjectedMemory](../routed_memory.py)|書き込み率1で1回指定|通常の読み出しと同じ|
 |[226](experiments/226.md)|[ProjectedEnergyMemory](../projected_energy.py)|書き込み率1で1回指定|選んだ読み出し方向と観測状態から求める|
+|[230](experiments/230.md)|[BlendedMemory](../blended_read.py)|書き込み率1で1回指定|それぞれの出力を計算してから混ぜる|
 
 ## 最小の例
 
@@ -290,6 +291,30 @@ print(out.output.round(5))
 
 ここで使う128シードは動作確認用である。たとえば雑音0.03で128件後の C − B はこの例では −0.012180、全8,192シードでは約 +0.000962 だった。
 各時点の差は記述用であり、比較の判定には[実験226の時点集合と同時区間](experiments/226.md)を使う。
+
+## 2つの出力を混ぜる
+
+[実験230](experiments/230.md)では、元の出力に直交化した出力を混ぜる。例は[収録した表](../blend_reference.csv)から混合比を読み込む。
+
+```python
+from blended_read import BlendedMemory, load
+from examples.blended_recall import run, TEST
+
+table = load('blend_reference.csv')
+memory = BlendedMemory(batch=1, key_dim=16, value_dim=16, table=table, sigma=.03)
+print(round(table[.03, .5, '1'], 6))   # 0.449124
+sample = run(TEST[:8], table)
+print(sample.shape)                    # (8, 2, 10, 5)
+```
+
+`memory.step` の引数は直前の ProjectedEnergyMemory と共通。戻り値の `output` が混合後の出力で、`weight` が直交化した出力に掛けた比率。
+`absent_original` と `absent_projected` はそれぞれの信号がゼロかを示す。ゼロなら該当する出力をゼロとし、混合比は変えない。
+`sigma` は表の選択に使う値で、観測雑音を自動で生成しない。実際の摂動を加えるには `noise` を渡す。
+
+収録表は16次元、保持率0.995、雑音の尺度0.03か0.30、書き込み率0.5、0.75、0.9、0.99、1で検証した。
+初期設定は指定から1〜8、32、128件後に問い合わせる H。作成時に `timed=False` を指定すると経過件数を区別しない G になる。
+表に存在しない条件で問い合わせると、書き込み前に例外を返す。指定条件以外での精度は確認していない。
+全体の動かし方は[実行例](../examples/blended_recall.py)を参照。`python -m examples.blended_recall` は初めの128シードの平均を出す。
 
 ## 用途と範囲
 

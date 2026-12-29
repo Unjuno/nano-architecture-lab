@@ -386,6 +386,7 @@ OPENBLAS_NUM_THREADS=1 python variable_write.py variable_write_pairs.csv > varia
 OPENBLAS_NUM_THREADS=1 python projection_energy.py projection_energy_pairs.csv > projection_energy.csv
 OPENBLAS_NUM_THREADS=1 python row_turn.py row_turn_pairs.csv > row_turn.csv
 OPENBLAS_NUM_THREADS=1 python conditional_write.py conditional_write_pairs.csv > conditional_write.csv
+OPENBLAS_NUM_THREADS=1 python blend_energy.py blend_reference.csv blend_energy_pairs.csv > blend_energy.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py
