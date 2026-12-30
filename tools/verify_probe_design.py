@@ -42,7 +42,7 @@ def sample(seed):
     return np.array(estimates)
 
 
-def resolve(keys, mapping, baseline, corr, estimates):
+def resolve(keys, mapping, baseline, corr, estimates, *, conditions=CONDITIONS):
     n = len(keys)
     values = representative(np.r_[np.full(64, .6), np.full(128, corr)])
     prior = .995*(mapping @ values[:-1])
@@ -83,7 +83,7 @@ def resolve(keys, mapping, baseline, corr, estimates):
     for total in (.25, 1.):
         middle = choice(.275*total, .725*total)
         groups = []
-        for i, source in enumerate(CONDITIONS):
+        for i, source in enumerate(conditions):
             w = source[0]*total
             r = total-w
             y = gate(raw, w, r)
