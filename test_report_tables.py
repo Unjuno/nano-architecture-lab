@@ -2111,3 +2111,69 @@ class ReportTablesTest(unittest.TestCase):
             terms = [1.e9*float(data[prefix+'_'+k]['mean']) for k in ('slope', 'curvature')]
             np.testing.assert_array_equal(coefficients[i], terms)
         self.assertEqual(int(data['one_gap']['common']), count)
+
+    def test_augmented_read(self):
+        from itertools import product
+        import numpy as np
+        from tools.plot_augmented_read import CASES, FIELDS, values
+        _, data = read_tables(246, 'augmented_read.csv')
+        note = (ROOT/'docs'/'experiments'/'246.md').read_text()
+        rows = [s.strip('|').split('|') for s in note.splitlines() if s.startswith(('|0.', '|1.0|'))]
+        self.assertEqual(len(rows), 116)
+        chart = values()
+        dims, rates, noise = ('17', '24', '64', '256'), ('0.5', '0.9', '1.0'), ('0.03', '0.30')
+        for i, (p, b, s) in enumerate(product(dims, rates, noise)):
+            base = f'p={p} beta={b} sigma={s} lag=all'
+            for k, name in enumerate(('risk', 'loss')):
+                actual = [float(data[base, name+'_'+m]['mean']) for m in 'KREO']
+                self.assertEqual(rows[24*k+i], [s, p, b]+[f'{x:.7f}' for x in actual])
+                if b == '1.0':
+                    np.testing.assert_allclose(actual[:3], actual[0], atol=1.e-9, rtol=0.)
+                if b != '1.0' and p == '17':
+                    self.assertAlmostEqual(actual[1], actual[3], places=7)
+        checked = set()
+        for k, kind in enumerate(('risk', 'loss')):
+            start = 48+k*28
+            for i, (p, b, s) in enumerate(product(dims, rates[:2], noise)):
+                base = f'p={p} beta={b} sigma={s} {kind}_'
+                groups = [(rows[start+i], FIELDS)]
+                if p != '17':
+                    groups.append((rows[start+12+i], ('K_minus_O', 'R_minus_O', 'half')))
+                for row, fields in groups:
+                    self.assertEqual(row[:3], [b, p, s])
+                    for printed, name in zip(row[3:], fields, strict=True):
+                        rec = data['primary', base+name]
+                        checked.add(base+name)
+                        triple = [1000.*float(rec[h]) for h in ('mean', 'joint_lower', 'joint_upper')]
+                        x, lo, hi = triple
+                        self.assertEqual(printed, f'{x:+.6f} [{lo:+.6f}, {hi:+.6f}]'.replace('-', '−'))
+                        if k and p != '17' and name in FIELDS:
+                            self.assertEqual(CASES[i-4], (p, b, s))
+                            np.testing.assert_array_equal(chart[FIELDS.index(name), i-4], triple)
+        self.assertEqual(checked, {m for s, m in data if s == 'primary'})
+        self.assertEqual(len(checked), 168)
+        for i, (p, b) in enumerate(product(dims, rates)):
+            base = f'p={p} beta={b} lag=all'
+            keys = ('outside_R', 'outside_E', 'missing_K', 'missing_R', 'missing_E')
+            expected = [f"{float(data[base, name]['mean']):.8f}" for name in keys]
+            self.assertEqual(rows[104+i], [b, p, *expected])
+
+        for p, b, s, phase in product(dims, rates[:2], noise, ('risk', 'loss')):
+            tag = f'p={p} beta={b} sigma={s} {phase}_'
+
+            def sign(field):
+                record = data['primary', tag+field]
+                return (1 if float(record['joint_lower']) > 0. else
+                        -1 if float(record['joint_upper']) < 0. else 0)
+
+            self.assertEqual(sign('K_minus_R'), 1)
+            self.assertEqual(sign('E_minus_R'), 1)
+            self.assertEqual(sign('K_minus_E'), 0 if (p, b) == ('17', '0.9') else 1)
+            if p != '17':
+                self.assertEqual(sign('K_minus_O'), 1)
+                self.assertEqual(sign('R_minus_O'), 1)
+                self.assertEqual(sign('half'), -1)
+        ref = 'p=256 beta=0.5 sigma=0.03 lag=all'
+        k, r, e, o = (float(data[ref, 'loss_'+method]['mean']) for method in 'KREO')
+        self.assertIn(f'R の改善幅の約{(k-e)/(k-r):.0%}', note)
+        self.assertIn(f'R が埋めた差は約{(k-r)/(k-o):.0%}', note)

@@ -1,6 +1,6 @@
 # 直前の値を保存せずに、行空間の外側を1方向だけ使う
 
-[実験246の計画](protocols/246.md) ・ [実装](../augmented_row.py) ・ [2次元の例と3次元の反例](../examples/extra_axis.py)
+[実験246の結果](experiments/246.md) ・ [事前計画](protocols/246.md) ・ [実装](../augmented_row.py) ・ [2次元の例と3次元の反例](../examples/extra_axis.py)
 
 [実験217](experiments/217.md)は、指定した値を主状態 S の行空間に射影し、書き込みごとに新しい行空間へ移す。
 一度失った成分は、その後の行空間が元に戻っても復活しない。

@@ -467,6 +467,7 @@ OPENBLAS_NUM_THREADS=1 python dated_rank.py dated_rank_pairs.csv > dated_rank.cs
 OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv
 OPENBLAS_NUM_THREADS=1 python query_rounding.py query_rounding_pairs.csv > query_rounding.csv
 OPENBLAS_NUM_THREADS=1 python support_limit.py support_limit_pairs.csv > support_limit.csv
+OPENBLAS_NUM_THREADS=1 python augmented_read.py augmented_read_pairs.csv > augmented_read.csv
 OPENBLAS_NUM_THREADS=1 python compression_time.py compression_time_pairs.csv > compression_time.csv
 OPENBLAS_NUM_THREADS=1 python pair_rounding.py pair_rounding_pairs.csv > pair_rounding.csv
 OPENBLAS_NUM_THREADS=1 python joint_terminal.py joint_terminal_pairs.csv > joint_terminal.csv
