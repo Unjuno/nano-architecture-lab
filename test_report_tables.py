@@ -2177,3 +2177,97 @@ class ReportTablesTest(unittest.TestCase):
         k, r, e, o = (float(data[ref, 'loss_'+method]['mean']) for method in 'KREO')
         self.assertIn(f'R の改善幅の約{(k-e)/(k-r):.0%}', note)
         self.assertIn(f'R が埋めた差は約{(k-r)/(k-o):.0%}', note)
+
+    def test_sign_recall(self):
+        from itertools import product
+        import numpy as np
+        from tools.plot_sign_recall import CASES, FIELDS, values
+        _, archive = read_tables(247, 'sign_recall.csv')
+        note = (ROOT/'docs'/'experiments'/'247.md').read_text()
+        tables = []
+        for line in note.splitlines():
+            if line.startswith('|p|系列|'):
+                tables.append([])
+            if re.match(r'^\|(17|24|64|256)\|', line):
+                tables[-1].append(line.strip('|').split('|'))
+        modes = ('low', 'high', 'fall')
+        cases = tuple(product(('17', '24', '64', '256'), modes))
+        labels = dict(zip(modes, ('低', '高', '低下')))
+        chart = values()
+        for i, (p, mode) in enumerate(cases):
+            base = f'p={p} {mode}'
+            prefix = [p, labels[mode]]
+            for j, keys in ((0, 'KREHMB'), (1, ('local_E', 'local_H', 'local_M', 'local_B')),
+                            (7, ('none', 'unique', 'both', 'sign_error'))):
+                scope = base+' lag=late' if not j else base
+                precision = {0: 8, 1: 10, 7: 5}[j]
+                scale = 100 if j == 7 else 1
+                expected = [f"{scale*float(archive[scope, k]['mean']):.{precision}f}" for k in keys]
+                self.assertEqual(tables[j][i], prefix+expected)
+            if p != '17':
+                self.assertEqual(CASES[i-3], (p, mode))
+                for index, name in enumerate(FIELDS):
+                    rec = archive['primary', base+' '+name]
+                    np.testing.assert_array_equal(chart[index, i-3], [1000.*float(rec[k]) for k in
+                                                                     ('mean', 'joint_lower', 'joint_upper')])
+        checked = set()
+        descriptions = (('loss KE', 'loss KR', 'loss KB'), ('loss EB', 'local EB', 'loss BR'),
+                        ('loss HB', 'local HB'), ('loss HM', 'local HM'), ('loss MB', 'local MB'))
+        for panel, fields in zip(tables[2:7], descriptions, strict=True):
+            for row in panel:
+                p, mode = row[:2]
+                base = f"p={p} {modes[tuple(labels.values()).index(mode)]}"
+                for item, key in zip(row[2:], fields, strict=True):
+                    kind, pair = key.split()
+                    label = base+' '+kind+'_'+'_minus_'.join(pair)
+                    if ('primary', label) not in archive:
+                        self.assertEqual(item, '—')
+                        continue
+                    checked.add(label)
+                    rec = archive['primary', label]
+                    x, lo, hi = [1000.*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+                    self.assertEqual(item, f'{x:+.9f} [{lo:+.9f}, {hi:+.9f}]'.replace('-', '−'))
+        self.assertEqual(checked, {k for kind, k in archive if kind == 'primary'})
+        self.assertEqual(len(checked), 103)
+        with (ROOT/'sign_recall_pairs.csv').open() as stream:
+            reader = csv.reader(stream)
+            names = next(reader)[1:]
+            samples = np.array([list(map(float, row[1:])) for row in reader])
+        rare = []
+        for name, col in zip(names, samples.T, strict=True):
+            count = np.count_nonzero(abs(col) > 1.e-9)
+            if 10*count <= len(col):
+                width, regime, key = name.split()
+                kind, m, _, n = key.split('_')
+                rare.append([width[2:], labels[regime], '出力' if kind == 'loss' else '1段',
+                             m+' − '+n, str(np.count_nonzero(col)), str(count)])
+        self.assertEqual(tables[8] if len(tables) == 9 else [], rare)
+
+        def direction(width, regime, kind, methods):
+            key = f"p={width} {regime} {kind}_{methods[0]}_minus_{methods[1]}"
+            rec = archive['primary', key]
+            if float(rec['joint_lower']) > 1.e-9:
+                return 1
+            if float(rec['joint_upper']) < -1.e-9:
+                return -1
+            return 0
+
+        for p, mode in cases:
+            self.assertEqual(direction(p, mode, 'loss', 'KB'), 1)
+            for kind in ('loss', 'local'):
+                if mode == 'fall':
+                    expected = ({'17': 1, '24': 1, '64': 0, '256': -1} if kind == 'loss'
+                                else {'17': 0, '24': -1, '64': -1, '256': -1})
+                    self.assertEqual(direction(p, mode, kind, 'EB'), expected[p])
+                    self.assertEqual(direction(p, mode, kind, 'HM'), 1)
+                    if p != '17':
+                        key = f'p={p} fall {kind}_M_minus_B'
+                        self.assertFalse(np.any(samples[:, names.index(key)]))
+                else:
+                    self.assertEqual(direction(p, mode, kind, 'EB'), 1)
+                if p != '17' and mode == 'low':
+                    wins = p == '24' or (p == '64' and kind == 'local')
+                    self.assertEqual(direction(p, mode, kind, 'MB'), int(wins))
+        self.assertEqual(float(archive['p=17 fall', 'none']['mean']), 1)
+        self.assertIn('12条件中10条件', note)
+        self.assertIn('12条件中8条件', note)

@@ -32,7 +32,8 @@ class FindingsTest(unittest.TestCase):
                 factor = 1.e9 if n in (129, 141, 196, 208, 241) else 1.
 
                 def shown(field):
-                    return f'{float(data[field])*factor:+.6f}'.replace('-', '−')
+                    digits = 9 if n == 256 else 6
+                    return f'{float(data[field])*factor:+.{digits}f}'.replace('-', '−')
 
                 self.assertEqual(mean, shown('mean'))
                 self.assertEqual(interval, '['+shown(prefix+'lower')+', '+shown(prefix+'upper')+']')
@@ -41,8 +42,12 @@ class FindingsTest(unittest.TestCase):
             *((216, '', f'base sigma=0.03 {name}_minus_Q') for name in 'EFS'),
             *((219, '', f'{label} beta=0.5 sigma=0.03 Q_minus_B16') for label in ('pulse', 'smooth')),
             *((233, '', f'a=0.93 r=-0.6 lag={lag} joint M_minus_L') for lag in (1, 128)),
+            *((246, '', f'p=256 beta=0.5 sigma=0.03 loss_{name}') for name in ('K_minus_E', 'E_minus_R')),
+            (247, '', 'p=256 low loss_E_minus_B'), (247, '', 'p=256 fall loss_E_minus_B'),
+            (247, '', 'p=256 fall loss_K_minus_B'),
             *((253, '', f'a=0.93 r=-0.6 w=1.00 T_minus_{name}') for name in 'JR'),
             *((254, '', f'a=0.93 r=+0.6 sigma=1.00 {group} B_minus_U') for group in 'HP'),
+            *((256, '', f'a=0.93 r=-0.6 sigma=0.50 {pair}_adjusted') for pair in 'CX'),
             (129, 'step', 'slope_vs_shared'), (141, 'step', 'vs_129'), (196, '', 'own_minus_swap'),
             (208, '', 'both_gap'), (208, '', 'one_gap'), (241, '', 'one_gap'),
         ])

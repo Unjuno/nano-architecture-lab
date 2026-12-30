@@ -1,6 +1,6 @@
 # 隣接内積の絶対値が分かるとき、残差の向きをどう推定するか
 
-[研究の概要](../README.md) ・ [実験247の計画](protocols/247.md) ・ [逐次実装](../cosine_level.py) ・ [計算例](../examples/hidden_sign.py)
+[研究の概要](../README.md) ・ [実験247の結果](experiments/247.md) ・ [事前計画](protocols/247.md) ・ [逐次実装](../cosine_level.py) ・ [計算例](../examples/hidden_sign.py)
 
 [実験246](extra_axis.md)では、直前と今回の値の内積が分かれば、主状態の行空間から外れた成分を1つだけ次に渡せる。
 ここでは符号が毎回変わり、絶対値が一定という系列を考える。
