@@ -50,6 +50,15 @@ def check_commit(reference, name):
         raise ValueError(f'{name} が {reference[:7]} の収録ファイルと異なる')
 
 
+def coverage(listed):
+    """Report the fixed publication range separately from earlier replays."""
+    counts = [values for n, (_, _, values) in listed.items() if 129 <= n <= 256]
+    files = sum(v[0] for v in counts)
+    cells = sum(v[2] for v in counts)
+    return (f'このうち[実験129〜256](publication.md)は128件中 **{len(counts)}件**、'
+            f'CSV {files:,}個、{cells:,}セルです。')
+
+
 def verify(text, *, commits=False):
     listed = entries(text)
     files = cells = 0
@@ -73,6 +82,8 @@ def verify(text, *, commits=False):
     summary = f'**{len(listed)}件の実験を再実行し、{files:,}個のCSV、{cells:,}セルの一致を確認しました。**'
     if text.splitlines().count(summary) != 1:
         raise ValueError('照合範囲の集計が不一致')
+    if text.splitlines().count(coverage(listed)) != 1:
+        raise ValueError('実験129〜256の照合範囲が不一致')
     return len(listed), files, cells
 
 

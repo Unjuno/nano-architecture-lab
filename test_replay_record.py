@@ -1,6 +1,6 @@
 import unittest
 
-from tools.verify_replay_record import RECORD, entries, verify
+from tools.verify_replay_record import RECORD, coverage, entries, verify
 
 
 class ReplayRecordTest(unittest.TestCase):
@@ -19,6 +19,13 @@ class ReplayRecordTest(unittest.TestCase):
             with self.subTest(line=damaged):
                 with self.assertRaises(ValueError):
                     entries(damaged)
+
+    def test_publication_totals_exclude_earlier_and_later_replays(self):
+        listed = {n: ('ref', 'title', (1, 20, 1000*n)) for n in (128, 129, 256, 257)}
+        self.assertEqual(coverage(listed), 'このうち[実験129〜256](publication.md)は128件中 '
+                                          '**2件**、CSV 2個、385,000セルです。')
+        text = RECORD.read_text()
+        self.assertEqual(text.splitlines().count(coverage(entries(text))), 1)
 
     def test_one_wrong_file_count_is_detected(self):
         text = RECORD.read_text()

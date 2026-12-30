@@ -53,6 +53,23 @@ python tools/verify_figures.py
 作図には Matplotlib 3.10.8 と Noto Sans CJK JP を使いました。フォント、描画ライブラリや PNG の付加情報が違うと、同じ数値でもバイト列が変わることがあります。
 その場合は `--figures-only` で出力して比較してください。実験の再実行と CSV の照合は上の手順で別に行います。
 
+## 実験129〜256の収録時に確認したこと
+
+[実験256までの結果が揃った版](https://github.com/Unjuno/nano-architecture-lab/tree/c9147c377e27e6bbe05851d745e884beb1a7175f)で次の検査を行いました。
+Python 3.12.14、NumPy 2.3.5、SciPy 1.17.0、Matplotlib 3.10.8 を使用しました。
+
+|範囲|確認した結果|リポジトリのルートで実行するコマンド|
+|---|---|---|
+|実験129〜160|32件の集計表1,431行の整合性を確認|`python tools/verify_output_summaries.py`|
+|実験161〜196、208、241|38件のシード別の表から239区間が再現|`python tools/verify_legacy_pairs.py`|
+|実験197〜256のうち208と241を除く|58件のシード別の表から5,876個の95%同時区間が再現|`python tools/verify_seed_report.py --marked`|
+|結果検索|128件、7,631区間の一覧が収録版と一致|`python tools/result_browser.py`|
+|図|収録表から作り直した59枚が一致|`python tools/verify_figures.py`|
+|リポジトリ全体|1,178件のテストがすべて成功|`python -m unittest discover`|
+
+計算時は `OPENBLAS_NUM_THREADS=1` を設定しました。ここでの検算には、すでに収録した表を使っています。
+[元のシミュレーションからの再実行](replication_audit.md)では、別途、結果のCSVを置かずに計算して全セルを照合しています。
+
 ## 評価標本の重複と選択
 
 [評価シードの照合記録](seed_audit.md)は、実験129以降の各評価範囲と比較表の行数を示します。
