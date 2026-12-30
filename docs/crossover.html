@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>過去の重みと推定誤差 ｜ Nano Architecture Lab</title>
+<style>
+:root {
+  --ink:#122e36; --muted:#465f66; --rule:#cbd8d5; --paper:#f5f7f4; --green:#006354;
+  --blue:#2956a0; --warm:#a54119; --mint:#e3f2eb; --mono:ui-monospace,Consolas,"Liberation Mono",monospace;
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans CJK JP",sans-serif;
+  color:var(--ink); background:var(--paper); font-synthesis:none;
+}
+* {box-sizing:border-box}
+body,p,figure,h1,h2,h3,dl,dd {margin:0}
+main,header,footer {width:min(1152px,92vw); margin-inline:auto}
+header,footer,.row {display:flex; align-items:center; justify-content:space-between; gap:12px}
+header {border-bottom:1px solid var(--rule); padding:22px 0 16px; font:600 .95rem/1.4 var(--mono)}
+header div {display:flex; align-items:center; gap:11px}
+header small {color:var(--green); font:600 .83rem/1.4 sans-serif}
+a {color:var(--green); text-underline-offset:4px}
+h1 {font-size:clamp(1.55rem,3.3vw,2.3rem); line-height:1.36; margin:26px 0 9px}
+.lead {max-width:64em; font-size:1rem; color:var(--muted)}
+h2 {font-size:1.03rem; line-height:1.5}
+h3 {font-size:.91rem}
+button,input {font:inherit; color:inherit}
+button {border:1px solid #adc0bc; border-radius:6px; background:white; cursor:pointer; padding:7px 12px; font-size:.87rem; font-weight:600; min-height:40px}
+button[aria-pressed="true"] {background:var(--green); color:#fff; border-color:var(--green)}
+button:hover {border-color:var(--green)}
+:focus-visible {outline:3px solid #ad5200; outline-offset:3px}
+.panel {margin:23px 0 0; display:grid; grid-template-columns:minmax(304px, 32%) minmax(0,1fr);
+  background:#fff; border:1px solid var(--rule); border-radius:12px}
+aside,figure {padding:23px 25px; min-width:0}
+aside {border-right:1px solid var(--rule); background:#fcfdfb; border-radius:12px 0 0 12px}
+label {font-size:.94rem; font-weight:700}
+#number {background:#fff; border:1px solid #9bb2ac; border-radius:6px; width:108px; height:39px; padding-left:8px; font:600 .95rem/1 var(--mono)}
+input[type=range] {margin:14px 0 0; width:100%; accent-color:var(--green); cursor:pointer; height:24px; vertical-align:top}
+.scale {color:var(--muted); font: .81rem/1.2 var(--mono)}
+.presets {display:flex; gap:7px; margin:17px 0}
+.presets button {flex:1; font-family:var(--mono); font-size:.9rem; padding-inline:5px}
+.scores {border-top:1px solid var(--rule); font-size:.91rem; margin-top:22px}
+.scores>div {padding:12px 0; border-bottom:1px solid var(--rule)}
+.scores dt {color:var(--muted); font-size:.84rem}
+.scores dd {margin-top:1px}
+.scores output {font:600 1.33rem/1.45 var(--mono); letter-spacing:-.035em}
+.scores b {font-size:.88rem}
+#c {color:var(--green)}
+#x {color:var(--blue)}
+#q {color:var(--warm)}
+#message {margin-top:16px; font-size:.91rem; min-height:3.4em}
+.tabset {display:inline-flex; gap:6px}
+.tabset button {font-size:.84rem}
+.legend {display:flex; flex-wrap:wrap; align-items:center; gap:7px 23px; margin:12px 0 5px}
+.legend div {display:flex; gap:8px; align-items:center; color:var(--muted); font-size:.85rem}
+.legend i {width:24px; border-top:3px solid var(--green)}
+#other-line {border-color:var(--blue); border-top-style:dashed}
+#other-line.zoom {border-color:var(--warm)}
+#chart {width:100%; height:313px; display:block; cursor:crosshair; touch-action:pan-y; overflow:visible}
+#chart text {font:12px var(--mono)}
+figcaption {font-size:.86rem; color:var(--muted); min-height:3.4em}
+.guide {display:grid; grid-template-columns:1fr 1fr; gap:4%; margin:26px 0}
+.guide p {font-size:.93rem; margin-top:6px; color:var(--muted)}
+summary {cursor:pointer; font-size:.94rem; color:var(--green); font-weight:600}
+details {border-top:1px solid var(--rule); padding:16px 0}
+details p,details li {max-width:65em; font-size:.91rem; margin-top:8px}
+details table {border-collapse:collapse; margin-top:9px; font-size:.88rem}
+th,td {border-bottom:1px solid var(--rule); padding:6px 18px; text-align:right; font-variant-numeric:tabular-nums}
+th:first-child,td:first-child {text-align:left; padding-left:0}
+footer {border-top:1px solid var(--rule); padding:18px 0 33px; font-size:.86rem; flex-wrap:wrap; color:var(--muted)}
+footer a {margin-right:16px; display:inline-block}
+@media (max-width:990px) {
+  .panel {grid-template-columns:minmax(275px,34%) minmax(0,1fr)}
+  aside,figure {padding:19px 17px}
+  .graph-title {align-items:flex-start; flex-wrap:wrap}
+  #chart {height:280px}
+  #number {width:102px}
+}
+@media (max-width:780px) {
+  .panel {display:block}
+  aside {border:0; border-bottom:1px solid var(--rule); border-radius:12px 12px 0 0}
+  .scores {display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px}
+  .scores dd {align-items:flex-start; flex-direction:column; gap:1px}
+  .scores>div {border:0; padding:10px 0 0}
+  .scores output {font-size:1.13rem}
+  #message {min-height:0; margin-top:12px}
+  .guide {grid-template-columns:1fr; gap:17px}
+  .presets {margin:12px 0}
+  #chart {height:260px}
+  figcaption {min-height:0}
+}
+@media (max-width:540px) {
+  header {padding:15px 0 12px; font-size:.81rem}
+  header small {font-size:.76rem}
+  header div {gap:6px}
+  h1 {margin-top:19px}
+  .lead {font-size:.91rem}
+  .panel {margin-top:15px}
+  aside,figure {padding:15px 13px}
+  .legend {gap:5px 14px}
+  .legend div {font-size:.79rem}
+  .legend i {width:16px}
+  .scores {display:block}
+  .scores>div,.scores dd {display:flex; flex-direction:row; justify-content:space-between; align-items:baseline; gap:6px}
+  .scores>div {padding:6px 0 0}
+  .scores dt,.scores b {font-size:.8rem}
+  .scores b {white-space:nowrap}
+  .scores output {font-size:.99rem}
+  .graph-title {gap:9px}
+  #chart {height:240px}
+  #chart text {font-size:11px}
+  footer a {margin-right:8px}
+  th,td {padding:6px 9px}
+}
+@media (max-width:365px) {
+  header small {display:none}
+  .scores dt,.scores b {font-size:.74rem}
+  .scores output {font-size:.9rem}
+  .scores>div {gap:2px}
+  .legend {gap:5px 10px}
+}
+@media print {
+  body {background:white}
+  .panel,aside,figure {break-inside:avoid}
+  header,footer {padding:4px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><svg width="27" height="27" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 26V4l26 22V4" stroke="#006354" stroke-width="3" fill="none"/><circle cx="15" cy="15" r="4" fill="#a54119"/></svg>Nano Architecture Lab</div>
+  <small>解析例　／　2次元</small>
+</header>
+<main>
+<h1>古いキーの重みで、優劣は変わるか</h1>
+<p class="lead">古いキーに新しい値を書き込むとき、以前の値を読み出す誤差をどれだけ重視するかを変えます。雑音の分散を推定する2方式 F と D の損失差を、同じ組の推定値を使う場合と、独立に選ぶ場合で比べます。</p>
+<noscript>この計算には JavaScript が必要です。下の「式と検算」から数値表も読めます。</noscript>
+<section class="panel" aria-label="重みを選んで損失差を比較">
+  <aside>
+    <div class="row"><label for="weight">過去の重み λ</label><input id="number" type="number" min="0.001" max="0.999" step="0.000001" value="0.5" aria-label="重みを数値で入力"></div>
+    <input type="range" id="weight" min="0.001" max="0.999" step="0.001" value="0.5">
+    <div class="row scale" aria-hidden="true"><span id="from">0.001</span><span id="to">0.999</span></div>
+    <div class="presets" aria-label="重みの例">
+      <button data-value="0.0625">0.0625</button><button data-value="0.25">0.25</button>
+      <button data-value="0.293">0.293</button><button data-value="0.5">0.50</button>
+    </div>
+    <h2>損失の差　D − F <small>（×10⁻⁶）</small></h2>
+    <dl class="scores" aria-live="polite" aria-atomic="true">
+      <div><dt>同じ組 C</dt><dd class="row"><output id="c" for="weight number"></output><b id="c-winner"></b></dd></div>
+      <div><dt>独立に選ぶ X</dt><dd class="row"><output id="x" for="weight number"></output><b id="x-winner"></b></dd></div>
+      <div><dt>C の2次予測</dt><dd class="row"><output id="q" for="weight number"></output><b id="q-winner"></b></dd></div>
+    </dl>
+    <p id="message"></p>
+  </aside>
+  <figure>
+    <div class="row graph-title"><h2>損失差がゼロになる位置</h2>
+      <div class="tabset" role="group" aria-label="グラフの表示範囲">
+        <button id="full" aria-pressed="true">全体</button>
+        <button id="zoom" aria-pressed="false">境目を拡大</button>
+      </div>
+    </div>
+    <div class="legend"><div><i></i>同じ組 C</div><div><i id="other-line"></i><span id="other">独立に選ぶ X</span></div></div>
+    <svg id="chart" role="img" aria-label="横軸は古いキーの重み、縦軸は損失の差"></svg>
+    <figcaption id="caption"></figcaption>
+  </figure>
+</section>
+<div class="guide">
+  <section><h2>重みを 0.25 から 0.50 に動かす</h2>
+  <p>同じ組では、損失が小さい方式が F から D に替わります。書き込み側と出力側の推定値を独立に選ぶと、重みがどこでも F が有利です。</p></section>
+  <section><h2>0.293 で境目を拡大する</h2>
+  <p>同じ組の厳密な計算は D が有利で、2次予測では F が有利です。この違いが出る範囲は狭く、損失の差もごく小さくなります。</p></section>
+</div>
+<details>
+  <summary>推定値と計算の条件</summary>
+  <p>主状態がゼロで過去のキーが直交する場合の計算です。重み λ は今回書き込むキーの過去の誤差に、残りの 1 − λ は保護するキーの誤差に掛けます。最新の誤差には重み1を掛けます。</p>
+  <p>書き込み側と出力側の真の分散はそれぞれ 0.45 と 0.55。表は推定値から真値を引いた差の1,280倍です。D は書き込み側の推定が大きくぶれますが、同じ組では合計のぶれが小さくなります。</p>
+  <table><thead><tr><th>方式</th><th>1組目</th><th>2組目</th></tr></thead>
+    <tbody><tr><th>F</th><td>(+21, −48)</td><td>(−21, +48)</td></tr>
+    <tr><th>D</th><td>(+27, −48)</td><td>(−27, +48)</td></tr></tbody>
+  </table>
+  <p>C は2組を等確率で使います。X は書き込み側の2通りと出力側の2通りから独立に選び、全4通りを平均します。各組で書き込み方向とゲートを決めてから真の分散で評価します。</p>
+  <p>2次予測には、真の分散の近くで求めた曲率と推定誤差の共分散を使います。数値表示は倍精度の計算です。根の厳密な上下限は下の「式と検算」を参照してください。実験256とは異なる有限分布での解析例です。</p>
+</details>
+</main>
+<footer>
+  <div><a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/two_point.md">式と検算</a>
+    <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/examples/crossed_two_point.py">Python の例</a>
+    <a href="https://github.com/Unjuno/nano-architecture-lab/blob/main/docs/loss_curvature.md">2次予測の導出</a></div>
+  <span>計算は端末内で完結します。</span>
+</footer>
+<script id="model">
+'use strict';
+function coefficients(radius, independent) {
+  const terms = [];
+  for (const sign of [-1,1]) {
+    for (const signO of (independent ? [-1,1] : [-sign])) {
+      const mass = 1.45 + sign*radius/1280;
+      const s = Math.sqrt(mass*(.55+signO*48/1280));
+      const h = 1.45/(mass*mass)-2/mass;
+      terms.push([h, .55/s-h*s]);
+    }
+  }
+  return [0,1].map(i => terms.reduce((sum, pair)=>sum+pair[i],0)/terms.length);
+}
+function difference(independent) {
+  const a = coefficients(21,independent), b = coefficients(27,independent);
+  return b.map((value,i) => 1e6*(value-a[i]));
+}
+const matched = difference(false), crossed = difference(true);
+const exactRoot = (matched[0]/matched[1])**2;
+const localRoot = (16*.55)/(1.45*(3*.55+2*1.45)**2);
+function evaluate(weight) {
+  if (!Number.isFinite(weight) || !(weight>0 && weight<1)) throw new RangeError('0 < λ < 1');
+  const at = line => line[0]+line[1]*Math.sqrt(weight);
+  const rho = Math.sqrt(weight*1.45*.55);
+  const ww = (2-1.5*rho)/1.45**3;
+  const wo = rho/(2*.55*1.45**2);
+  return {c:at(matched), x:at(crossed), q:1e6*(.45*.10/(4*128))*(ww-2*wo)};
+}
+</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const slider = byId('weight'), numeric = byId('number'), graph = byId('chart');
+const presets = [...document.querySelectorAll('button[data-value]')];
+const all = {x:[.001,.999], y:[-55,65]}, detail = {x:[.2927,.2934], y:[-.05,.05]};
+const ink = '#122e36', green = '#006354', warm = '#a54119', blue = '#2956a0', muted = '#465f66';
+let weight = .50, zoom = false, dimensions;
+function fmt(x) {
+  const digits = Math.abs(x)<.1 ? 6 : 3;
+  const value = Math.abs(x).toFixed(digits);
+  return Number(value)===0 ? value : (x<0?'−':'+')+value;
+}
+function renderChart() {
+  const w = graph.clientWidth, h = graph.clientHeight;
+  if (!w || !h) return;
+  const bounds = zoom ? detail : all;
+  const [xmin, xmax] = bounds.x, [ymin,ymax] = bounds.y;
+  const l = zoom ? 48 : 34, r = w-(zoom ? 25:19), t = 21, b = h-48;
+  const sx = x=>l+(r-l)*(x-xmin)/(xmax-xmin);
+  const sy = y=>b-(b-t)*(y-ymin)/(ymax-ymin);
+  dimensions = {l,r,xmin,xmax};
+  const ys = zoom ? [-.04,-.02,0,.02,.04] : [-40,-20,0,20,40,60];
+  const xs = zoom ? (w<420 ? [.2928,.2931,.2934] : [.2928,.293,.2932,.2934])
+                  : [.001,.25,.5,.75,.999];
+  const line = (x1,y1,x2,y2,color,extra='') =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" ${extra}/>`;
+  const label = (x,y,value,anchor='middle',color=muted) =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}">${value}</text>`;
+  let svg = '';
+  if (zoom) {
+    svg += `<rect x="${sx(exactRoot)}" width="${sx(localRoot)-sx(exactRoot)}" y="${t}" height="${b-t}" fill="#fff1dd"/>`;
+    for (const v of [exactRoot,localRoot]) svg+=line(sx(v),t,sx(v),b,'#c89257','stroke-dasharray="2 4"');
+  }
+  for (const y of ys) {
+    svg+=line(l,sy(y),r,sy(y),y ? '#dbe5e1' : '#778e96',y ? '' : 'stroke-width="1.5"');
+    svg+=label(l-7,sy(y)+4,String(y).replace('-','−'),'end');
+  }
+  for (const x of xs) {
+    svg+=line(sx(x),b,sx(x),b+4,'#778e96');
+    svg+=label(sx(x),b+18,zoom ? x.toFixed(4) : String(x));
+  }
+  svg+=line(l,t,l,b,'#9cb2aa');
+  svg+=label((l+r)/2,h-4,'過去の重み λ');
+  svg+=label(l-2,11,'D − F  (×10⁻⁶)','start');
+  svg+=label(r,11,'正なら F が有利','end');
+  const second = zoom ? 'q' : 'x', pairs = [['c',green],[second,zoom ? warm : blue]];
+  for (const [key,color] of pairs) {
+    const points = [];
+    for (let i=0;i<=300;i++) {
+      const x=xmin+(xmax-xmin)*(i/300)**2;
+      points.push(sx(x).toFixed(2)+','+sy(evaluate(x)[key]).toFixed(2));
+    }
+    const style = key==='c' ? '' : 'stroke-dasharray="7 5"';
+    svg+=`<polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="2.7" ${style}/>`;
+  }
+  const point = sx(weight), values=evaluate(weight);
+  svg+=line(point,t,point,b,ink,'stroke-width="1.2" stroke-dasharray="3 4"');
+  for (const [key,color] of pairs) {
+    svg+=`<circle cx="${point}" cy="${sy(values[key])}" r="5" fill="${color}" stroke="white" stroke-width="1.8"/>`;
+  }
+  graph.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  graph.innerHTML=svg;
+  graph.setAttribute('aria-label',`重み ${weight}。同じ組では損失差 ${fmt(values.c)}、${zoom ? '2次予測' : '独立に選ぶ場合'}は ${fmt(values[second])}。表示値は100万倍。`);
+}
+function show(next, close=zoom) {
+  if (!Number.isFinite(next)) next = weight;
+  weight=Math.round(1e6*Math.min(all.x[1],Math.max(all.x[0],next)))/1e6;
+  zoom=close && weight>=detail.x[0] && weight<=detail.x[1];
+  const range = zoom ? detail.x : all.x;
+  slider.min=range[0]; slider.max=range[1];
+  slider.step='.000001';
+  slider.value=weight; numeric.value=weight;
+  byId('from').textContent=range[0]; byId('to').textContent=range[1];
+  byId('full').setAttribute('aria-pressed',String(!zoom));
+  byId('zoom').setAttribute('aria-pressed',String(zoom));
+  byId('other').textContent=zoom ? 'C の2次予測' : '独立に選ぶ X';
+  byId('other-line').classList.toggle('zoom',zoom);
+  for (const button of presets) button.setAttribute('aria-pressed',String(Number(button.dataset.value)===weight));
+  const result = evaluate(weight);
+  for (const [key,value] of Object.entries(result)) {
+    byId(key).value=fmt(value);
+    byId(key+'-winner').textContent=(value<0?'D':'F')+' が有利';
+  }
+  byId('message').textContent=result.c*result.q<0
+    ? '同じ組では厳密な計算と2次予測で、優劣が逆になりました。'
+    : result.c<0 ? '推定値を同じ組から取るかどうかで、優劣が逆になります。'
+    : '同じ組から取っても、独立に選んでも F の損失が小さくなります。';
+  byId('caption').textContent=zoom
+    ? '色の付いた範囲では優劣が食い違います。厳密な境目は約0.292956、2次予測の境目は約0.293151です。'
+    : '実線は約0.292956でゼロを横切ります。独立に選ぶ場合は、全域で差が正です。グラフを押すとその位置に重みが移ります。';
+  renderChart();
+}
+slider.addEventListener('input',()=>show(slider.valueAsNumber));
+slider.addEventListener('keydown',event=>{
+  if (event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowDown'||event.key==='ArrowUp') {
+    event.preventDefault();
+    const dx=zoom ? .000001 : .001, range=zoom?detail.x:all.x;
+    const sign=event.key==='ArrowLeft'||event.key==='ArrowDown'?-1:1;
+    show(Math.max(range[0],Math.min(range[1],weight+sign*dx)));
+  }
+});
+numeric.addEventListener('change',()=>show(numeric.valueAsNumber));
+numeric.addEventListener('keydown',event=>{if(event.key==='Enter') show(numeric.valueAsNumber);});
+for (const btn of presets) btn.addEventListener('click',()=>show(Number(btn.dataset.value),Number(btn.dataset.value)===.293));
+byId('full').addEventListener('click',()=>show(weight,false));
+byId('zoom').addEventListener('click',()=>show(weight>=detail.x[0] && weight<=detail.x[1] ? weight : .293,true));
+graph.addEventListener('click',e=>{
+  if (!dimensions) return;
+  const {l,r,xmin,xmax}=dimensions;
+  const f=Math.max(0,Math.min(1,(e.clientX-graph.getBoundingClientRect().left-l)/(r-l)));
+  show(xmin+f*(xmax-xmin));
+});
+window.addEventListener('resize',renderChart);
+show(.50,false);
+</script>
+</body>
+</html>
