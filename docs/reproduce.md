@@ -474,6 +474,7 @@ OPENBLAS_NUM_THREADS=1 python signed_calibration.py signed_calibration_pairs.csv
 OPENBLAS_NUM_THREADS=1 python noise_partition.py noise_partition_pairs.csv > noise_partition.csv
 OPENBLAS_NUM_THREADS=1 python probe_design.py probe_design_pairs.csv > probe_design.csv
 OPENBLAS_NUM_THREADS=1 python read_schedule.py read_schedule_pairs.csv > read_schedule.csv
+OPENBLAS_NUM_THREADS=1 python crossed_estimates.py crossed_estimates_pairs.csv > crossed_estimates.csv
 # 図の再生成のみ Matplotlib が必要
 python plot_order.py
 python plot_partition.py

@@ -1,6 +1,6 @@
 # 推定誤差の組み合わせが最後の書き込みと出力ゲートに及ぼす影響
 
-[実験256の計画](protocols/256.md) ・ [4回の測定](probe_layouts.md) ・ [実装](../loss_curvature.py) ・ [1系列の例](../examples/crossed_prediction.py)
+[実験256の結果](experiments/256.md) ・ [事前計画](protocols/256.md) ・ [4回の測定](probe_layouts.md) ・ [実装](../loss_curvature.py) ・ [1系列の例](../examples/crossed_prediction.py)
 
 [実験255](experiments/255.md)では最後の読み出しの符号を変えると、書き込み側の分散推定 W はばらつきが増え、出力側の分散推定 O は同じまま、合計 W + O のばらつきが減った。
 どちらの変化が本番で効くかを、真の分散の近くでの損失の変化から予測する。

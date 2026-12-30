@@ -1980,3 +1980,94 @@ class ReportTablesTest(unittest.TestCase):
                     actual = (1 if float(rec['joint_lower']) > 1.e-9 else
                               -1 if float(rec['joint_upper']) < -1.e-9 else 0)
                     self.assertEqual(actual, sign)
+
+    def test_crossed_estimates(self):
+        from tools.plot_crossed_estimates import CASES, FIELDS, values
+        rows, data = read_tables(256, 'crossed_estimates.csv')
+        note = (ROOT/'docs'/'experiments'/'256.md').read_text()
+        self.assertEqual(len(rows), 64)
+        self.assertEqual(len(data), 439)
+        chart = values()
+        self.assertEqual(chart.shape, (3, 8, 3))
+        self.assertEqual(FIELDS, ('C_adjusted', 'X_adjusted', 'I_adjusted'))
+        groups = (FIELDS, ('K_adjusted', 'X_minus_K_adjusted'), (),
+                  ('C_remainder', 'X_remainder', 'K_remainder'), ('I_remainder',),
+                  ('CF_minus_CU', 'CD_minus_CU'), ('C', 'X', 'I'), ('K', 'X_minus_K'))
+        checked = set()
+
+        def mean(scope, name):
+            return float(data[scope, name]['mean'])
+
+        for i, (a, r, s) in enumerate(CASES):
+            prefix = [a, r.replace('-', '−'), s]
+            tag = f'a={a} r={r} sigma={s}'
+            for j, fields in enumerate(groups):
+                row = rows[8*j+i]
+                self.assertEqual(row[:3], prefix)
+                if not fields:
+                    self.assertEqual(row[3:5], [f"{mean(tag, 'Gww'):.5f}", f"{2*mean(tag, 'Gwo'):.5f}"])
+                    predictions = [f"{1.e6*mean(tag, k+'_prediction'):+.4f}".replace('-', '−')
+                                   for k in 'CXI']
+                    self.assertEqual(row[5:8], predictions)
+                    self.assertEqual(row[8], f"{mean(tag, 'negative_C_prediction'):.2%}")
+                    self.assertEqual(mean(tag, 'X_prediction'), mean(tag, 'K_prediction'))
+                    continue
+                for k, (field, cell) in enumerate(zip(fields, row[3:], strict=True)):
+                    key = tag+' '+field
+                    checked.add(key)
+                    rec = data['primary', key]
+                    num = [1.e6*float(rec[f]) for f in ('mean', 'joint_lower', 'joint_upper')]
+                    self.assertEqual(cell, '{:+.4f} [{:+.4f}, {:+.4f}]'.format(*num).replace('-', '−'))
+                    if j == 0:
+                        self.assertEqual(chart[k, i].tolist(), num)
+            for field in 'CXKI':
+                raw = mean('primary', tag+' '+field)
+                residual = mean('primary', tag+' '+field+'_remainder')
+                adjusted = mean('primary', tag+' '+field+'_adjusted')
+                self.assertAlmostEqual(raw-mean(tag, field+'_local'), residual, places=13)
+                self.assertAlmostEqual(residual+mean(tag, field+'_prediction'), adjusted, places=13)
+        self.assertEqual(checked, {key for scope, key in data if scope == 'primary'})
+        self.assertEqual(len(checked), 128)
+        for method in 'UFD':
+            fields = ('write_mse', 'read_mse', 'matched_product', 'crossed_product', 'negative')
+            stats = [f'{mean(method, k):.8f}'.replace('-', '−') for k in fields]
+            self.assertIn('|'+method+'|'+'|'.join(stats)+'|', note)
+        for method in ('J', 'CU', 'CF', 'CD', 'XF', 'XD', 'KF', 'KD'):
+            scope = 'a=0.93 r=-0.6 sigma=0.50 '+method
+            stats = [f'{mean(scope, k):.9f}' for k in ('loss', 'gate', 'response')]
+            self.assertIn('|'+method+'|'+'|'.join(stats)+'|', note)
+        for field in ('C', 'X', 'K', 'I', 'X_minus_K'):
+            lo, hi = [], []
+            for a, r, s in CASES:
+                key = f'a={a} r={r} sigma={s} '+field
+                lo.append(1.e6*float(data['primary', key]['se']))
+                hi.append(1.e6*float(data['primary', key+'_adjusted']['se']))
+            stats = [f'{v:.5f}' for v in (min(lo), max(lo), min(hi), max(hi))]
+            count = str(sum(x < y for x, y in zip(hi, lo, strict=True)))
+            self.assertIn('|'+field.replace('_minus_', ' − ')+'|'+'|'.join([*stats, count])+'|', note)
+
+        def direction(tag, field):
+            record = data['primary', tag+' '+field]
+            return (1 if float(record['joint_lower']) > 1.e-9 else
+                    -1 if float(record['joint_upper']) < -1.e-9 else 0)
+
+        for a, r, s in CASES:
+            tag = f'a={a} r={r} sigma={s}'
+            reverse = (r, s) == ('-0.6', '0.50')
+            high = (r, s) == ('+0.6', '1.00')
+            self.assertEqual(mean(tag, 'boundary'), 0.)
+            self.assertEqual(mean(tag, 'negative_C_prediction'), float(reverse))
+            for field, sign in [('C', -1 if reverse else 1), ('X', 1), ('K', 1),
+                                ('I', -1), ('X_minus_K', 0)]:
+                self.assertEqual(direction(tag, field), sign)
+                self.assertEqual(direction(tag, field+'_adjusted'), sign)
+                self.assertLess(float(data['primary', tag+' '+field+'_adjusted']['se']),
+                                float(data['primary', tag+' '+field]['se']))
+            for field in ('CF_minus_CU', 'CD_minus_CU'):
+                self.assertEqual(direction(tag, field), 1)
+            self.assertEqual(direction(tag, 'C_remainder'), 0)
+            self.assertEqual(direction(tag, 'X_remainder'), int(high))
+            self.assertEqual(direction(tag, 'K_remainder'), int(high and a == '0.99'))
+            self.assertEqual(direction(tag, 'I_remainder'), -int(s == '1.00'))
+        for method in 'UFD':
+            self.assertEqual(mean(method, 'negative'), 0.)

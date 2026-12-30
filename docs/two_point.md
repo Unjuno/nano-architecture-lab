@@ -1,6 +1,6 @@
 # 過去のキーの重みだけで、推定値を組み合わせる効果が逆転する例
 
-[雑音推定と損失の予測](loss_curvature.md) ・ [実験256の計画](protocols/256.md) ・ [実行例](../examples/crossed_two_point.py) ・ [テスト](../test_crossed_two_point.py)
+[雑音推定と損失の予測](loss_curvature.md) ・ [実験256の結果](experiments/256.md) ・ [事前計画](protocols/256.md) ・ [実行例](../examples/crossed_two_point.py) ・ [テスト](../test_crossed_two_point.py)
 
 最後の書き込みでは、最新の値を読みやすくすると、以前の値が読みにくくなることがある。
 **どの過去キーを重視するかだけで、二つの雑音をどの組み合わせで推定するのが有利かが変わる。**
