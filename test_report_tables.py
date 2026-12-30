@@ -1909,3 +1909,74 @@ class ReportTablesTest(unittest.TestCase):
                 actual = ('+' if float(rec['joint_lower']) > 1.e-9 else
                           '-' if float(rec['joint_upper']) < -1.e-9 else '?')
                 self.assertEqual(actual, sign)
+
+    def test_read_schedule(self):
+        from examples.layout_variance import variances
+        from probe_design import GROUPS
+        from tools.plot_read_schedule import CASES, FIELDS, values
+        rows, data = read_tables(255, 'read_schedule.csv')
+        self.assertEqual(len(rows), 40)
+        self.assertEqual(len(data), 968)
+        note = (ROOT/'docs'/'experiments'/'255.md').read_text()
+        chart = values()
+        self.assertEqual(chart.shape, (3, 16, 3))
+        self.assertEqual(FIELDS, ('Fo_minus_Uo', 'Fw_minus_Uw', 'F_minus_U'))
+        checked = set()
+
+        def interval(key):
+            checked.add(key)
+            rec = data['primary', key]
+            return [1.e6*float(rec[k]) for k in ('mean', 'joint_lower', 'joint_upper')]
+
+        def fmt(numbers):
+            return '{:+.4f} [{:+.4f}, {:+.4f}]'.format(*numbers).replace('-', '−')
+
+        for i, (a, r, s) in enumerate(CASES):
+            prefix = [a, r.replace('-', '−'), s]
+            tag = f'a={a} r={r} sigma={s} '
+            for j, g in enumerate('LHPN'):
+                row = rows[j*8+i]
+                self.assertEqual(row[:3], prefix)
+                for k, (key, cell) in enumerate(zip(FIELDS, row[3:], strict=True)):
+                    if k == 0 and g == 'L':
+                        self.assertEqual(cell, '同分布')
+                        continue
+                    group = 'H' if k == 0 and g == 'P' else g
+                    numbers = interval(tag+group+' '+key)
+                    self.assertEqual(cell, fmt(numbers) if g == group else 'H と同じ')
+                    if g in 'HP':
+                        self.assertEqual(chart[k, (j-1)*8+i].tolist(), numbers)
+            row = rows[32+i]
+            self.assertEqual(row[:3], prefix)
+            self.assertEqual(row[3:], [fmt(interval(tag+g+' D_minus_F')) for g in 'LHP'])
+        self.assertEqual(checked, {key for scope, key in data if scope == 'primary'})
+        self.assertEqual(len(checked), 104)
+        for g in 'LHPN':
+            for m in 'UFD':
+                stats = []
+                fields = ('raw_write_mse', 'read_mse', 'raw_total_mse')
+                for k, v in zip(fields, variances(m, GROUPS[g]), strict=True):
+                    stats += [f'{v:.8f}', format(float(data[g+' '+m, k]['mean']), '.8f')]
+                stats.append(format(float(data[g+' '+m, 'negative']['mean']), '.8f'))
+                self.assertIn('|'+g+'|'+m+'|'+'|'.join(stats)+'|', note)
+        for g in 'HP':
+            for m in ('J', 'U', 'F', 'D', 'Uw', 'Fw', 'Uo', 'Fo'):
+                tag = 'a=0.93 r=+0.6 sigma=1.00 '+g+' '+m
+                stats = [format(float(data[tag, k]['mean']), '.8f') for k in ('loss', 'gate', 'response')]
+                self.assertIn('|'+g+'|'+m+'|'+'|'.join(stats)+'|', note)
+
+        for a, r, s in CASES:
+            tag = f'a={a} r={r} sigma={s} '
+            for group in 'LHPN':
+                signs = {'F_minus_U': 1, 'Fw_minus_Uw': 1}
+                if group in 'HN':
+                    signs['Fo_minus_Uo'] = -1 if group == 'H' else 1
+                if group in 'LH':
+                    signs['D_minus_F'] = 0
+                elif group == 'P':
+                    signs['D_minus_F'] = -1 if (r, s) == ('-0.6', '0.50') else 1
+                for field, sign in signs.items():
+                    rec = data['primary', tag+group+' '+field]
+                    actual = (1 if float(rec['joint_lower']) > 1.e-9 else
+                              -1 if float(rec['joint_upper']) < -1.e-9 else 0)
+                    self.assertEqual(actual, sign)

@@ -1,6 +1,6 @@
 # 4回の読み出しを2回ずつにするか、3回と1回に分けるか
 
-[実験255の計画](protocols/255.md) ・ [識別に必要な組](probe_identification.md) ・ [計算](../probe_layouts.py) ・ [数値例](../examples/layout_variance.py)
+[実験255の結果](experiments/255.md) ・ [事前計画](protocols/255.md) ・ [識別に必要な組](probe_identification.md) ・ [計算](../probe_layouts.py) ・ [数値例](../examples/layout_variance.py)
 
 独立に2回書いた同じ値を計4回読む。各2回ずつ読む U と、3回と1回に分ける F、D を比べる。
 **どれも2つの雑音の分散を識別できるが、書き込み側と読み出し側で、推定のばらつきが小さくなる読み方が異なる。**
