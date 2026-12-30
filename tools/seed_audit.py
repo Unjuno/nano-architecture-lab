@@ -89,7 +89,7 @@ def inspect(number):
     paired, = [f for f in outputs if f.endswith('_pairs.csv')]
     command, = [c for c in commands if paired in c.args]
     count = check_pairs(ROOT / paired, ROOT / command.target, test,
-                        selected=number <= 196 or number == 208,
+                        selected=number <= 196 or number in (208, 241),
                         block=32 if number == 219 else 1)
     return Entry(number, script, test, declared, paired, count)
 
@@ -122,7 +122,7 @@ def render(entries):
         '',
         '1. 各実験の最初の実行ファイルから、評価用の `TEST` と新たに定義した調整・参照用の範囲を読みました。表示は両端を含みます。',
         f'2. 実験161以降の比較表{files}個、合計{pairs:,}行について、先頭のシードが範囲内で重複せず、昇順で、行数が集計値と一致することを確認しました。',
-        '3. 実験161〜196と208は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。',
+        '3. 実験161〜196、208、241は比較条件を満たしたシードだけを載せるので、評価数と比較表の行数が異なります。選び方の妥当性はこの照合では判定しません。',
         '4. 全シードを使う比較表では欠落も検査しました。実験219は32系列を1ブロックとし、先頭シードが32ずつ進むことと全ブロックの個数を検査します。',
         '',
         'これはプログラムに明記した範囲と収録表の照合です。乱数列の統計的独立性を証明したり、検定の数や実験をまたいだ仮説の選び方を補正したりするものではありません。',

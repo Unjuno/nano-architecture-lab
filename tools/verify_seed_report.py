@@ -99,7 +99,7 @@ def marked_reports(numbers=None):
         from reproduce import recipe
         from seed_audit import ranges
 
-    available = [int(p.stem) for p in pages() if int(p.stem) >= 197 and int(p.stem) != 208]
+    available = [int(p.stem) for p in pages() if int(p.stem) >= 197 and int(p.stem) not in (208, 241)]
     if numbers is None:
         numbers = available
     if not numbers or len(set(numbers)) != len(numbers):

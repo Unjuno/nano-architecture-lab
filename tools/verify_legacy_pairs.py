@@ -1,4 +1,4 @@
-"""Recompute intervals for experiments 161–196 and 208 from the published common seeds."""
+"""Recompute intervals for experiments 161–196, 208 and 241 from the published common seeds."""
 import argparse
 import csv
 from math import comb
@@ -15,7 +15,7 @@ else:
     from seed_audit import ranges
     from verify_seed_report import resampled_means
 
-EXPERIMENTS = (*range(161, 197), 208)
+EXPERIMENTS = (*range(161, 197), 208, 241)
 # Some studies reused an earlier reporter with a fixed resampling seed.
 RESAMPLE_SEEDS = {161: 149, 162: 149, 166: 165, 169: 168}
 LAYOUT = {
@@ -108,6 +108,20 @@ def columns(number, keys, data, rows):
     if number == 208:
         close(table['either_gap'], table['both_gap']+table['one_gap'])
         close(table['midpoint_gap'], .5*table['either_gap']+table['curvature_credit'])
+    elif number == 241:
+        for field in ('gap', 'pairs', 'different', 'curvature', 'slope'):
+            close(table['one_'+field], table['skipped_'+field]+table['zero_'+field])
+        close(table['one_gap'], table['own']-table['exchange'])
+        close(table['one_minus_pre'], table['one_gap']-table['pre_gap'])
+        close(table['skipped_minus_zero'], table['skipped_gap']-table['zero_gap'])
+        close(table['midpoint_gap'], .5*table['one_gap']+.25*table['one_curvature'])
+        for group in ('one', 'skipped', 'zero'):
+            close(table[group+'_gap'], -table[group+'_slope']-table[group+'_curvature'])
+            pairs, moved, affected = (table[group+'_'+key] for key in ('pairs', 'different', 'affected'))
+            if (np.any(moved < 0.) or np.any(moved > pairs) or np.any(2*pairs > a+b)
+                    or np.any(moved != np.floor(moved)) or np.any(pairs != np.floor(pairs))
+                    or np.any(affected != (moved > 0.)) or np.any(table[group+'_curvature'] < 0.)):
+                raise ValueError('inconsistent pair counts or curvature')
     return keys[2:], data[:, 2:]
 
 
@@ -165,18 +179,21 @@ def compare(number, summary, pairs, seeds):
         lo, hi = 'joint_lower', 'joint_upper'
         radius = np.percentile(abs(draws[:, :2]-point[:2]).max(1), 95.)
         expected = np.array([point[:2]-radius, point[:2]+radius])
-    elif number == 208:
-        if [r['scope'] for r in rows] != ['primary']+['secondary']*4+['description']*(len(rows)-5):
+    elif number in (208, 241):
+        end = 5 if number == 208 else 9
+        scopes = ['primary']+['secondary']*(end-1)+['description']*(len(rows)-end)
+        if [r['scope'] for r in rows] != scopes:
             raise ValueError('incorrect primary or secondary labels')
         se = data.std(0, ddof=1)/np.sqrt(count)
         close([r['se'] for r in rows], se)
-        common = abs(draws[:, 1:5]-point[1:5])/se[1:5]
+        deviations = abs(draws[:, 1:end]-point[1:end])
+        common = np.divide(deviations, se[1:end], out=np.zeros_like(deviations), where=se[1:end] > 0.)
         critical = np.percentile(common.max(1), 95.)
-        close([r['multiplier'] for r in rows[1:5]], [critical]*4)
-        if any(r['multiplier'] for r in [rows[0], *rows[5:]]):
+        close([r['multiplier'] for r in rows[1:end]], [critical]*(end-1))
+        if any(r['multiplier'] for r in [rows[0], *rows[end:]]):
             raise ValueError('unexpected joint multiplier')
         expected = np.column_stack([np.percentile(draws[:, 0], [2.5, 97.5]),
-                                    point[1:5]+np.array([[-1.], [1.]])*se[1:5]*critical])
+                                    point[1:end]+np.array([[-1.], [1.]])*se[1:end]*critical])
     else:
         expected = np.nanpercentile(draws, [2.5, 97.5], axis=0)
     total = expected.shape[1]
@@ -188,7 +205,7 @@ def compare(number, summary, pairs, seeds):
 
 def verify(number):
     if number not in EXPERIMENTS:
-        raise ValueError('expected experiment 161–196 or 208')
+        raise ValueError('expected experiment 161–196, 208 or 241')
     commands, outputs = recipe(number)
     pairs, = [p for p in outputs if p.endswith('_pairs.csv')]
     run, = [c for c in commands if pairs in c.args]
@@ -202,7 +219,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     numbers = args.numbers or EXPERIMENTS
     if len(numbers) != len(set(numbers)) or not set(numbers) <= set(EXPERIMENTS):
-        parser.error('実験161〜196、208の異なる番号を指定してください')
+        parser.error('実験161〜196、208、241の異なる番号を指定してください')
     count = 0
     for number in numbers:
         n = verify(number)

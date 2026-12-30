@@ -1,6 +1,6 @@
 # 幅の一部だけを相手の行に移すときの誤差
 
-[研究の概要](../README.md) ・ [実験196](experiments/196.md) ・ [実験208](experiments/208.md) ・ [実験241の計画](protocols/241.md)
+[研究の概要](../README.md) ・ [実験196](experiments/196.md) ・ [実験208](experiments/208.md) ・ [実験241の結果](experiments/241.md) ・ [事前計画](protocols/241.md)
 
 ## 見送りと初期配分ゼロ
 

@@ -27,7 +27,7 @@ python -m pip install matplotlib
 python tools/reproduce.py 6 --keep run-06 --figures
 ```
 
-実験ページに図がある場合、`--figures` は再計算した表から図を生成します。追試と初回を比較する実験198と208では、初回の収録表も読み込みます。
+実験ページに図がある場合、`--figures` は再計算した表から図を生成します。追試と初回を比較する実験198、208、241では、初回の収録表も読み込みます。
 計算を省いて収録表から図だけを作る場合には `--figures-only` と `--keep` を組み合わせます。
 次の例では実験207の図を `fig-207/energy_gate.png` に生成します。日本語の図には Noto Sans CJK JP が必要です。
 
@@ -66,23 +66,23 @@ python tools/verify_figures.py
 分母が群や区分で変わる比率は4分割の単純平均と照合しません。
 この処理ではシード別の値や復元抽出を再現できません。元の実験から再計算するには `python tools/reproduce.py 129` のように番号を指定します。
 
-## 実験161〜196と208の比較表から区間を検算する
+## 実験161〜196、208、241の比較表から区間を検算する
 
-[共通シードの照合ツール](../tools/verify_legacy_pairs.py)は、実験161〜196と208の37件で収録した230区間を再計算します。
-シミュレーションに戻らず、公開済みの比較表の各シードを同じ重みで抽出します。番号を省くと37件すべてが対象です。
+[共通シードの照合ツール](../tools/verify_legacy_pairs.py)は、実験161〜196、208、241の38件で収録した239区間を再計算します。
+シミュレーションに戻らず、公開済みの比較表の各シードを同じ重みで抽出します。番号を省くと38件すべてが対象です。
 
 ```sh
 OPENBLAS_NUM_THREADS=1 python tools/verify_legacy_pairs.py
-OPENBLAS_NUM_THREADS=1 python tools/verify_legacy_pairs.py 196 208
+OPENBLAS_NUM_THREADS=1 python tools/verify_legacy_pairs.py 196 208 241
 ```
 
 - 復元抽出は各20,000回です。実験161と162は実験149、166は165、169は168と同じ抽出用シードを使い、ほかは実験番号を使います。
 - 通常の区間は平均の2.5、97.5百分位です。実験167の条件付きの大きさは抽出ごとの平均改善量を平均改善頻度で割ります。
-- 実験170の2比較は標準化せず、平均からのずれの絶対値の最大を使います。実験208は主比較だけ百分位を使い、副次4比較は最大絶対標準化偏差を使います。
+- 実験170の2比較は標準化せず、平均からのずれの絶対値の最大を使います。実験208と241の主比較は百分位を使います。208の副次4比較と241の副次8比較は、実験ごとに最大絶対標準化偏差を使います。
 - シード番号と対象件数、掲載した平均または差、区間の両端を確認します。数値の相対許容差は10⁻¹⁰、絶対許容差は10⁻¹⁸です。記述用の行に区間がないことも確認します。
 
 この照合でシードの選び方や元の行からの集計までは確かめられません。
-実験196、208ではさらに[196の係数](../tools/verify_paired_width.py)と[208の係数](../tools/verify_width_selection.py)から配分と差を再計算できます。
+実験[196](../tools/verify_paired_width.py)、[208](../tools/verify_width_selection.py)、[241](../tools/verify_transfer_width.py)では、行ごとの係数から配分と差も再計算できます。
 [記録済みの再実行](replication_audit.md)では、元の入力表から各実験の出力を再生成して照合しています。
 
 ## 収録したシード別の差から同時区間を検算する
@@ -96,7 +96,7 @@ OPENBLAS_NUM_THREADS=1 python tools/verify_seed_report.py --experiment 197 216 2
 OPENBLAS_NUM_THREADS=1 python tools/verify_seed_report.py --marked
 ```
 
-対象は結果を収録した実験197以降の指定値実験です。過去の割当方法を追試する実験208は別形式なので含めません。
+対象は結果を収録した実験197以降の指定値実験です。過去の割当方法を追試する実験208と241は別形式なので含めません。
 番号から比較表と評価範囲を取得し、シードの順番を確認します。実験219は分母を共有した32系列を1組として再抽出します。
 実験197では比較表に同居する各方式の誤差と差の列の整合性も確認します。
 
@@ -462,6 +462,7 @@ OPENBLAS_NUM_THREADS=1 python prefix_weight.py prefix_weight_pairs.csv > prefix_
 OPENBLAS_NUM_THREADS=1 python storage_precision.py storage_precision_pairs.csv > storage_precision.csv
 OPENBLAS_NUM_THREADS=1 python repair_cross.py repair_cross_pairs.csv > repair_cross.csv
 OPENBLAS_NUM_THREADS=1 python residual_rank.py residual_rank_pairs.csv > residual_rank.csv
+OPENBLAS_NUM_THREADS=1 python transfer_width.py phase_levels.csv block_levels.csv gain_fit.csv top_fit.csv slope_fit.csv prefix_threshold.csv transfer_width_pairs.csv transfer_width_inputs.csv < tail_scale.csv > transfer_width.csv
 OPENBLAS_NUM_THREADS=1 python dated_rank.py dated_rank_pairs.csv > dated_rank.csv
 OPENBLAS_NUM_THREADS=1 python null_routes.py null_routes_pairs.csv > null_routes.csv
 OPENBLAS_NUM_THREADS=1 python query_rounding.py query_rounding_pairs.csv > query_rounding.csv

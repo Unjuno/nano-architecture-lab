@@ -11,10 +11,20 @@ from tools import verify_legacy_pairs as legacy
 
 class LegacyPairsTest(unittest.TestCase):
     def test_coverage_and_archived_intervals(self):
-        self.assertEqual(legacy.EXPERIMENTS, (*range(161, 197), 208))
-        self.assertEqual(sum(legacy.verify(n) for n in legacy.EXPERIMENTS), 230)
+        self.assertEqual(legacy.EXPERIMENTS, (*range(161, 197), 208, 241))
+        self.assertEqual(sum(legacy.verify(n) for n in legacy.EXPERIMENTS), 239)
         with self.assertRaises(ValueError):
             legacy.verify(197)
+
+    def test_inconsistent_transfer_rows(self):
+        fields, rows = legacy.read(legacy.ROOT/'transfer_width_pairs.csv')
+        values = np.array([[r[k] for k in fields[1:]] for r in rows], dtype=float)
+        for col, error in [('one_affected', ValueError), ('zero_curvature', AssertionError),
+                           ('one_minus_pre', AssertionError), ('own', AssertionError)]:
+            edited = values.copy()
+            edited[0, fields.index(col)-1] += 2
+            with self.subTest(column=col), self.assertRaises(error):
+                legacy.columns(241, fields[1:], edited, [])
 
     def test_weighted_bootstrap_retains_row_pairing(self):
         sample = np.array([[10., 1., 9.], [17., 9., 8.], [1., 0., 1.]])

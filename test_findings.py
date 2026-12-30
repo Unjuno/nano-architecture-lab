@@ -44,7 +44,7 @@ class FindingsTest(unittest.TestCase):
             *((253, '', f'a=0.93 r=-0.6 w=1.00 T_minus_{name}') for name in 'JR'),
             *((254, '', f'a=0.93 r=+0.6 sigma=1.00 {group} B_minus_U') for group in 'HP'),
             (129, 'step', 'slope_vs_shared'), (141, 'step', 'vs_129'), (196, '', 'own_minus_swap'),
-            (208, '', 'both_gap'), (208, '', 'one_gap'),
+            (208, '', 'both_gap'), (208, '', 'one_gap'), (241, '', 'one_gap'),
         ])
 
     def test_timed_mean_and_scope(self):

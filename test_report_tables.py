@@ -2071,3 +2071,43 @@ class ReportTablesTest(unittest.TestCase):
             self.assertEqual(direction(tag, 'I_remainder'), -int(s == '1.00'))
         for method in 'UFD':
             self.assertEqual(mean(method, 'negative'), 0.)
+
+    def test_transfer_width(self):
+        import numpy as np
+        from tools.plot_transfer_width import METRICS, GROUPS, values
+        note = (ROOT/'docs'/'experiments'/'241.md').read_text()
+        with (ROOT/'transfer_width.csv').open() as f:
+            data = {r['metric']: r for r in csv.DictReader(f)}
+        with (ROOT/'width_selection.csv').open() as f:
+            prior, = [r for r in csv.DictReader(f) if r['metric'] == 'one_gap']
+        with (ROOT/'transfer_width_pairs.csv').open() as f:
+            pairs = list(csv.DictReader(f))
+        count = len(pairs)
+        with (ROOT/'transfer_width_inputs.csv').open() as f:
+            total = sum(1 for _ in csv.DictReader(f))
+        self.assertEqual(total, sum(int(p[k]) for p in pairs for k in ('strong_rows', 'weak_rows')))
+        self.assertIn(f'{total:,}行', note)
+        rows = [s.strip('|').split('|') for s in note.splitlines() if s.startswith('|')
+                and not s.startswith('|---')]
+        body = [r for r in rows if r[-1].startswith('[') or r[-1] in ('正', '負', '未確定')]
+        records = [prior]+[r for r in data.values() if r['scope'] != 'description']
+        self.assertEqual(len(body), 10)
+        for i, (row, r) in enumerate(zip(body, records, strict=True)):
+            x, lo, hi = [float(r[k])*1.e9 for k in ('mean', 'lower', 'upper')]
+            printed = [f'{x:+.3f}'.replace('-', '−'),
+                       f'[{lo:+.3f}, {hi:+.3f}]'.replace('-', '−')]
+            if i < 2:
+                self.assertEqual(row[2:], [f"{int(r['common']):,} / 65,536", *printed])
+            else:
+                self.assertEqual(row[1:], [*printed, '正' if lo > 0 else '負' if hi < 0 else '未確定'])
+        intervals, coefficients = values()
+        for i, r in enumerate([prior]+[data[k] for k in METRICS]):
+            expect = [1.e9*float(r[k]) for k in ('mean', 'lower', 'upper')]
+            np.testing.assert_array_equal(intervals[i], expect)
+        for i, (prefix, label) in enumerate(zip(GROUPS, ('全体', '見送り', '初期幅ゼロ'), strict=True)):
+            row, = [r for r in rows if r[0] == label and r[-1].replace(',', '').isdigit()]
+            fields = [prefix+'_'+k for k in ('pairs', 'different', 'affected')]
+            self.assertEqual(row[1:], [f'{sum(int(float(p[k])) for p in pairs):,}' for k in fields])
+            terms = [1.e9*float(data[prefix+'_'+k]['mean']) for k in ('slope', 'curvature')]
+            np.testing.assert_array_equal(coefficients[i], terms)
+        self.assertEqual(int(data['one_gap']['common']), count)

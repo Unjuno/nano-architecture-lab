@@ -39,6 +39,9 @@
 初回に32,768シード、追試に65,536シードを使いました。上の5組とは交換の単位が異なります。
 [主比較と4つの副次比較の図](width_selection.png) ・ [追試のシード別結果](../width_selection_pairs.csv)
 
+[実験241](experiments/241.md)では、実験208の副次比較だった「片方だけに幅が残る場合」を主比較にして、別の65,536シードで追試しました。
+[初回と追試の図](transfer_width.png) ・ [集計](../transfer_width.csv) ・ [シード別結果](../transfer_width_pairs.csv) ・ [部分移動の式](transfer_path.md)
+
 ## 検算と再生成
 
 [描画スクリプト](../tools/plot_replications.py)はシード別の両方式の差から平均と区間を再計算し、集計表と照合してから図とこのページを生成します。

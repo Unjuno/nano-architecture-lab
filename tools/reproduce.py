@@ -129,7 +129,8 @@ def draw(number, commands, work):
             shutil.copyfile(path, work / 'tools' / path.name)
         # The paired-repeat figures include the first experiment for context.
         earlier = {'plot_marked_gate.py': 'marked_gate.csv',
-                   'plot_width_selection.py': 'paired_width.csv'}
+                   'plot_width_selection.py': 'paired_width.csv',
+                   'plot_transfer_width.py': 'width_selection.csv'}
         for script in scripts:
             if script in earlier:
                 name = earlier[script]

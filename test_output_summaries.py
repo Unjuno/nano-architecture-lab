@@ -25,7 +25,7 @@ SELECTION = [
     (177, '', 'optimal_minus_shuffle'), (187, '', 'skip_minus_fixed'),
     (192, '', 'continuous_minus_skip'), (193, '', 'continuous_minus_skip'),
     (195, '', 'predicted_slope'), (195, '', 'actual_slope'), (196, '', 'own_minus_swap'),
-    (208, '', 'both_gap'), (208, '', 'one_gap'),
+    (208, '', 'both_gap'), (208, '', 'one_gap'), (241, '', 'one_gap'),
 ]
 
 
